@@ -17979,6 +17979,14 @@ function constEvalExpr(expr, policy) {
         }
       }
       if (hasAddr) {
+        // Integer casts of symbolic addresses retain relocation descriptors.
+        // They are byte arithmetic, not pointer arithmetic (handled above).
+        if (l.kind === "addr" && r.kind === "int" && (expr.op === "ADD" || expr.op === "SUB"))
+          return { kind: "addr", addrVal: l.addrVal + (expr.op === "ADD" ? 1 : -1) * Number(r.intVal) };
+        if (r.kind === "addr" && l.kind === "int" && expr.op === "ADD")
+          return { kind: "addr", addrVal: r.addrVal + Number(l.intVal) };
+        if (l.kind === "addr" && r.kind === "addr" && expr.op === "SUB")
+          return { kind: "int", intVal: BigInt(l.addrVal - r.addrVal) };
         // addr comparisons
         if (l.kind === "addr" && r.kind === "addr") {
           switch (expr.op) {
