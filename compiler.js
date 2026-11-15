@@ -3776,8 +3776,34 @@ function unary(op, a) {
   }
 }
 
+// C11 6.5.6: pointer arithmetic uses element counts, not byte counts.
+// Shared by typed folding (parser/inliner/ICE) and static initializer emission.
+// Match the wasm32 runtime's narrowing, signed difference, and GNU extensions
+// (void/function stride 1; empty-struct stride 0).
+function pointerBinary(op, a, b) {
+  const ap = a.type.isPointer() || a.type.isArray();
+  const bp = b.type.isPointer() || b.type.isArray();
+  const add = op === "+" || op === "ADD";
+  const sub = op === "-" || op === "SUB";
+  if ((!add && !sub) || (!ap && !bp)) return null;
+  if (isFloatItem(a) || isFloatItem(b)) return null;
+  if (ap && bp) {
+    if (!sub) return null;
+    const size = BigInt(a.type.baseType.sizeofResult());
+    const bytes = BigInt.asIntN(32, a.value - b.value);
+    return new Item(size === 0n ? 0n : bytes / size, Types.TLONG);
+  }
+  if (bp && !add) return null;
+  const pointer = ap ? a : b, offset = ap ? b : a;
+  if (!offset.type.isInteger()) return null;
+  const bytes = offset.value * BigInt(pointer.type.baseType.sizeofResult());
+  return new Item(BigInt.asUintN(32, pointer.value + (sub ? -bytes : bytes)), pointer.type);
+}
+
 function binary(op, a, b) {
   a = promote(a); b = promote(b);
+  if ((op === "+" || op === "ADD" || op === "-" || op === "SUB")
+      && (a.type.isPointer() || b.type.isPointer())) return pointerBinary(op, a, b);
 
   if (isFloatItem(a) || isFloatItem(b)) {
     // 6.3.1.8: the common type is floating; arithmetic happens in that type
@@ -3840,7 +3866,7 @@ function binary(op, a, b) {
 }
 
 return { Item, FloatItem, isFloatItem, isTruthy, convert, saturatingTruncToInt,
-         itemFromPPNumber, unary, binary, isUnsigned, promote,
+         itemFromPPNumber, unary, binary, pointerBinary, isUnsigned, promote,
          SIGNED: TLLONG, UNSIGNED: TULLONG };
 })();
 
@@ -17874,6 +17900,21 @@ function constEvalExpr(expr, policy) {
       const l = constEvalExpr(expr.left, policy);
       const r = constEvalExpr(expr.right, policy);
       if (!l || !r) return null;
+      // A cast integer pointer may have kind "int", while a symbol address
+      // has kind "addr". Types, not descriptor kinds, determine scaling.
+      if ((expr.op === "ADD" || expr.op === "SUB")
+          && AST.pointerArithElemType(expr.left.type, expr.right.type)) {
+        const item = (value, type) => value.kind === "int"
+          ? new ConstEval.Item(value.intVal, type)
+          : value.kind === "addr" ? new ConstEval.Item(BigInt(value.addrVal), type) : null;
+        const a = item(l, expr.left.type), b = item(r, expr.right.type);
+        const result = a && b ? ConstEval.pointerBinary(expr.op, a, b) : null;
+        if (!result) return null;
+        // Keep absolute integer addresses non-relocatable in object files.
+        return expr.type.isPointer() && (l.kind === "addr" || r.kind === "addr")
+          ? { kind: "addr", addrVal: Number(result.value) }
+          : { kind: "int", intVal: result.value };
+      }
       // Check for address arithmetic first
       const hasAddr = (l.kind === "addr" || r.kind === "addr");
       const hasFloat = (l.kind === "float" || r.kind === "float");
@@ -17938,27 +17979,6 @@ function constEvalExpr(expr, policy) {
         }
       }
       if (hasAddr) {
-        // addr + int, addr - int (pointer arithmetic: scale by pointee size)
-        if (l.kind === "addr" && r.kind === "int" && (expr.op === "ADD" || expr.op === "SUB")) {
-          const elemType = AST.pointerArithElemType(expr.left.type, expr.right.type);
-          const elemSize = elemType ? elemType.sizeofResult() : 1;  // void*: gcc ext, 1; empty struct: 0
-          const offset = Number(r.intVal) * elemSize;
-          return { kind: "addr", addrVal: expr.op === "ADD" ? l.addrVal + offset : l.addrVal - offset };
-        }
-        // int + addr
-        if (r.kind === "addr" && l.kind === "int" && expr.op === "ADD") {
-          const elemType = AST.pointerArithElemType(expr.left.type, expr.right.type);
-          const elemSize = elemType ? elemType.sizeofResult() : 1;  // void*: gcc ext, 1; empty struct: 0
-          return { kind: "addr", addrVal: r.addrVal + Number(l.intVal) * elemSize };
-        }
-        // addr - addr (pointer difference)
-        if (l.kind === "addr" && r.kind === "addr" && expr.op === "SUB") {
-          const elemType = AST.pointerArithElemType(expr.left.type, expr.right.type);
-          const elemSize = elemType ? elemType.sizeofResult() : 1;  // void*: gcc ext, 1
-          // Stride 0 (empty-struct pointee): the difference is 0 (gcc/clang).
-          if (elemSize === 0) return { kind: "int", intVal: 0n };
-          return { kind: "int", intVal: BigInt(Math.trunc((l.addrVal - r.addrVal) / elemSize)) };
-        }
         // addr comparisons
         if (l.kind === "addr" && r.kind === "addr") {
           switch (expr.op) {
