@@ -298,6 +298,7 @@ int wasm_parse(WasmModule *mod, const uint8_t *data, size_t size) {
         }
         s = &mod->sections[mod->section_count++];
         s->custom_name = NULL;
+        s->header_offset = (uint32_t)r.pos;
         s->id = read_byte(&r);
         s->size = read_leb_u32(&r);
         s->offset = (uint32_t)r.pos;
@@ -332,6 +333,7 @@ int wasm_parse(WasmModule *mod, const uint8_t *data, size_t size) {
                 }
                 for (ri = 0; ri < rc; ri++) {
                     WasmType *t = &mod->types[tidx++];
+                    size_t type_start = r.pos;
                     uint8_t ct = read_byte(&r);
                     t->parent_index = -1;
                     /* Sub type prefix (0x50 sub, 0x4F sub final): supertype list, then inner type. */
@@ -366,6 +368,8 @@ int wasm_parse(WasmModule *mod, const uint8_t *data, size_t size) {
                         /* Unknown — treat as empty func to keep indices aligned. */
                         t->kind = TY_FUNC;
                     }
+                    t->byte_offset = (uint32_t)type_start;
+                    t->byte_size = (uint32_t)(r.pos - type_start);
                 }
             }
             mod->type_count = tidx;
@@ -377,6 +381,7 @@ int wasm_parse(WasmModule *mod, const uint8_t *data, size_t size) {
             mod->imports = calloc(mod->import_count, sizeof(Import));
             for (j = 0; j < mod->import_count; j++) {
                 Import *im = &mod->imports[j];
+                size_t item_start = r.pos;
                 im->module = read_name(&r);
                 im->name = read_name(&r);
                 im->kind = read_byte(&r);
@@ -400,41 +405,59 @@ int wasm_parse(WasmModule *mod, const uint8_t *data, size_t size) {
                     mod->num_global_imports++;
                     break;
                 }
+                im->byte_offset = (uint32_t)item_start;
+                im->byte_size = (uint32_t)(r.pos - item_start);
             }
             break;
 
         case SEC_FUNCTION:
             mod->func_count = read_leb_u32(&r);
             mod->func_types = malloc(mod->func_count * sizeof(uint32_t));
-            for (j = 0; j < mod->func_count; j++)
+            mod->func_byte_offsets = malloc(mod->func_count * sizeof(uint32_t));
+            mod->func_byte_sizes = malloc(mod->func_count * sizeof(uint32_t));
+            for (j = 0; j < mod->func_count; j++) {
+                size_t item_start = r.pos;
                 mod->func_types[j] = read_leb_u32(&r);
+                mod->func_byte_offsets[j] = (uint32_t)item_start;
+                mod->func_byte_sizes[j] = (uint32_t)(r.pos - item_start);
+            }
             break;
 
         case SEC_TABLE:
             mod->table_count = read_leb_u32(&r);
             mod->tables = calloc(mod->table_count, sizeof(Table));
             for (j = 0; j < mod->table_count; j++) {
+                size_t item_start = r.pos;
                 mod->tables[j].elem_type = read_byte(&r);
                 parse_limits(&r, &mod->tables[j].initial, &mod->tables[j].maximum, &mod->tables[j].has_max);
+                mod->tables[j].byte_offset = (uint32_t)item_start;
+                mod->tables[j].byte_size = (uint32_t)(r.pos - item_start);
             }
             break;
 
         case SEC_MEMORY:
             mod->memory_count = read_leb_u32(&r);
             mod->memories = calloc(mod->memory_count, sizeof(Memory));
-            for (j = 0; j < mod->memory_count; j++)
+            for (j = 0; j < mod->memory_count; j++) {
+                size_t item_start = r.pos;
                 parse_limits(&r, &mod->memories[j].initial, &mod->memories[j].maximum, &mod->memories[j].has_max);
+                mod->memories[j].byte_offset = (uint32_t)item_start;
+                mod->memories[j].byte_size = (uint32_t)(r.pos - item_start);
+            }
             break;
 
         case SEC_GLOBAL:
             mod->global_count = read_leb_u32(&r);
             mod->globals = calloc(mod->global_count, sizeof(Global));
             for (j = 0; j < mod->global_count; j++) {
+                size_t item_start = r.pos;
                 mod->globals[j].val_type = read_byte(&r);
                 mod->globals[j].mutable_ = read_byte(&r);
                 mod->globals[j].init_offset = (uint32_t)r.pos;
                 skip_init_expr(&r);
                 mod->globals[j].init_size = (uint32_t)r.pos - mod->globals[j].init_offset;
+                mod->globals[j].byte_offset = (uint32_t)item_start;
+                mod->globals[j].byte_size = (uint32_t)(r.pos - item_start);
             }
             break;
 
@@ -442,25 +465,35 @@ int wasm_parse(WasmModule *mod, const uint8_t *data, size_t size) {
             mod->export_count = read_leb_u32(&r);
             mod->exports = calloc(mod->export_count, sizeof(Export));
             for (j = 0; j < mod->export_count; j++) {
+                size_t item_start = r.pos;
                 mod->exports[j].name = read_name(&r);
                 mod->exports[j].kind = read_byte(&r);
                 mod->exports[j].index = read_leb_u32(&r);
+                mod->exports[j].byte_offset = (uint32_t)item_start;
+                mod->exports[j].byte_size = (uint32_t)(r.pos - item_start);
             }
             break;
 
-        case SEC_START:
+        case SEC_START: {
+            size_t item_start = r.pos;
             mod->has_start = 1;
             mod->start_func = read_leb_u32(&r);
+            mod->start_byte_offset = (uint32_t)item_start;
+            mod->start_byte_size = (uint32_t)(r.pos - item_start);
             break;
+        }
 
         case SEC_CODE:
             mod->code_count = read_leb_u32(&r);
             mod->codes = calloc(mod->code_count, sizeof(Code));
             for (j = 0; j < mod->code_count; j++) {
                 Code *c = &mod->codes[j];
+                size_t entry_start = r.pos;
                 uint32_t body_size = read_leb_u32(&r);
                 size_t body_start = r.pos;
                 uint32_t k;
+                c->entry_offset = (uint32_t)entry_start;
+                c->entry_size = (uint32_t)(body_start + body_size - entry_start);
                 c->func_offset = (uint32_t)body_start;
                 c->local_decl_count = read_leb_u32(&r);
                 c->locals = c->local_decl_count ? calloc(c->local_decl_count, sizeof(LocalDecl)) : NULL;
@@ -486,6 +519,7 @@ int wasm_parse(WasmModule *mod, const uint8_t *data, size_t size) {
             mod->data_segments = mod->data_count ? calloc(mod->data_count, sizeof(DataSegment)) : NULL;
             for (j = 0; j < mod->data_count; j++) {
                 DataSegment *ds = &mod->data_segments[j];
+                size_t entry_start = r.pos;
                 ds->flags = read_leb_u32(&r);
                 if (ds->flags == 0) {
                     ds->init_offset = (uint32_t)r.pos;
@@ -537,6 +571,8 @@ int wasm_parse(WasmModule *mod, const uint8_t *data, size_t size) {
                     /* unknown flag — bail on this section */
                     break;
                 }
+                ds->entry_offset = (uint32_t)entry_start;
+                ds->entry_size = (uint32_t)(r.pos - entry_start);
             }
             break;
         }
@@ -642,6 +678,8 @@ void wasm_free(WasmModule *mod) {
     }
     free(mod->imports);
     free(mod->func_types);
+    free(mod->func_byte_offsets);
+    free(mod->func_byte_sizes);
     free(mod->tables);
     free(mod->memories);
     free(mod->globals);

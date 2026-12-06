@@ -51,6 +51,7 @@ typedef struct {
 typedef struct {
     uint8_t id;
     char *custom_name;
+    uint32_t header_offset;
     uint32_t offset;
     uint32_t size;
 } Section;
@@ -92,6 +93,8 @@ typedef enum { TY_FUNC = 0, TY_STRUCT = 1, TY_ARRAY = 2 } TypeKind;
 typedef struct {
     TypeKind kind;
     int32_t parent_index;   /* -1 if no supertype */
+    uint32_t byte_offset;
+    uint32_t byte_size;
     union {
         FuncType func;
         StructType struct_;
@@ -103,6 +106,8 @@ typedef struct {
     char *module;
     char *name;
     uint8_t kind;
+    uint32_t byte_offset;
+    uint32_t byte_size;
     union {
         uint32_t func_type;
         struct { uint8_t elem_type; uint32_t initial; uint32_t maximum; int has_max; } table;
@@ -115,6 +120,8 @@ typedef struct {
     char *name;
     uint8_t kind;
     uint32_t index;
+    uint32_t byte_offset;
+    uint32_t byte_size;
 } Export;
 
 typedef struct {
@@ -122,17 +129,23 @@ typedef struct {
     uint32_t initial;
     uint32_t maximum;
     int has_max;
+    uint32_t byte_offset;
+    uint32_t byte_size;
 } Table;
 
 typedef struct {
     uint32_t initial;
     uint32_t maximum;
     int has_max;
+    uint32_t byte_offset;
+    uint32_t byte_size;
 } Memory;
 
 typedef struct {
     uint8_t val_type;
     int mutable_;
+    uint32_t byte_offset;
+    uint32_t byte_size;
     uint32_t init_offset;
     uint32_t init_size;
 } Global;
@@ -143,6 +156,8 @@ typedef struct {
 } LocalDecl;
 
 typedef struct {
+    uint32_t entry_offset;
+    uint32_t entry_size;
     uint32_t func_offset;
     uint32_t body_offset;
     uint32_t body_size;
@@ -152,6 +167,8 @@ typedef struct {
 } Code;
 
 typedef struct {
+    uint32_t entry_offset;   /* start of segment entry in Data section */
+    uint32_t entry_size;     /* full encoded length of segment entry */
     uint32_t flags;          /* 0=active mem 0, 1=passive, 2=active+memidx */
     uint32_t mem_index;      /* only valid when flags == 2 */
     uint32_t init_offset;    /* offset of init expr in raw bytes (active only) */
@@ -212,6 +229,8 @@ typedef struct {
     uint32_t num_global_imports;
 
     uint32_t *func_types;
+    uint32_t *func_byte_offsets;
+    uint32_t *func_byte_sizes;
     uint32_t func_count;
 
     Table *tables;
@@ -228,6 +247,8 @@ typedef struct {
 
     int has_start;
     uint32_t start_func;
+    uint32_t start_byte_offset;
+    uint32_t start_byte_size;
 
     uint32_t elem_count;
     uint32_t data_count;

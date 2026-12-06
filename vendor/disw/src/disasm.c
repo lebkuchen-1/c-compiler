@@ -977,7 +977,8 @@ void print_json(const WasmModule *mod) {
         if (i) printf(",");
         printf("{\"name\":");
         json_str(name);
-        printf(",\"id\":%u,\"offset\":%u,\"size\":%u", s->id, s->offset, s->size);
+        printf(",\"id\":%u,\"header_offset\":%u,\"offset\":%u,\"size\":%u",
+               s->id, s->header_offset, s->offset, s->size);
         switch (s->id) {
         case SEC_TYPE: count = mod->type_count; break;
         case SEC_IMPORT: count = mod->import_count; break;
@@ -1002,7 +1003,8 @@ void print_json(const WasmModule *mod) {
         const WasmType *t = &mod->types[i];
         const char *tn = wasm_type_name(mod, i);
         if (i) printf(",");
-        printf("{\"index\":%u", i);
+        printf("{\"index\":%u,\"byte_offset\":%u,\"byte_size\":%u",
+               i, t->byte_offset, t->byte_size);
         if (tn) { printf(",\"name\":"); json_str(tn); }
         if (t->parent_index >= 0) printf(",\"parent_index\":%d", t->parent_index);
         switch (t->kind) {
@@ -1050,7 +1052,8 @@ void print_json(const WasmModule *mod) {
         json_str(im->module);
         printf(",\"name\":");
         json_str(im->name);
-        printf(",\"kind\":\"%s\"", wasm_kind_name(im->kind));
+        printf(",\"kind\":\"%s\",\"byte_offset\":%u,\"byte_size\":%u",
+               wasm_kind_name(im->kind), im->byte_offset, im->byte_size);
         switch (im->kind) {
         case EXT_FUNC:
             printf(",\"type_index\":%u", im->func_type);
@@ -1078,7 +1081,8 @@ void print_json(const WasmModule *mod) {
         uint32_t fidx = mod->num_func_imports + i;
         const char *name = wasm_func_name(mod, fidx);
         if (i) printf(",");
-        printf("{\"index\":%u,\"type_index\":%u", fidx, mod->func_types[i]);
+        printf("{\"index\":%u,\"type_index\":%u,\"byte_offset\":%u,\"byte_size\":%u",
+               fidx, mod->func_types[i], mod->func_byte_offsets[i], mod->func_byte_sizes[i]);
         if (name) { printf(",\"name\":"); json_str(name); }
         printf("}");
     }
@@ -1089,8 +1093,9 @@ void print_json(const WasmModule *mod) {
     for (i = 0; i < mod->table_count; i++) {
         uint32_t tidx = mod->num_table_imports + i;
         if (i) printf(",");
-        printf("{\"index\":%u,\"elem_type\":\"%s\",\"initial\":%u",
-               tidx, wasm_valtype(mod->tables[i].elem_type), mod->tables[i].initial);
+        printf("{\"index\":%u,\"elem_type\":\"%s\",\"initial\":%u,\"byte_offset\":%u,\"byte_size\":%u",
+               tidx, wasm_valtype(mod->tables[i].elem_type), mod->tables[i].initial,
+               mod->tables[i].byte_offset, mod->tables[i].byte_size);
         if (mod->tables[i].has_max) printf(",\"maximum\":%u", mod->tables[i].maximum);
         printf("}");
     }
@@ -1101,7 +1106,9 @@ void print_json(const WasmModule *mod) {
     for (i = 0; i < mod->memory_count; i++) {
         uint32_t midx = mod->num_memory_imports + i;
         if (i) printf(",");
-        printf("{\"index\":%u,\"initial\":%u", midx, mod->memories[i].initial);
+        printf("{\"index\":%u,\"initial\":%u,\"byte_offset\":%u,\"byte_size\":%u",
+               midx, mod->memories[i].initial,
+               mod->memories[i].byte_offset, mod->memories[i].byte_size);
         if (mod->memories[i].has_max) printf(",\"maximum\":%u", mod->memories[i].maximum);
         printf("}");
     }
@@ -1113,9 +1120,10 @@ void print_json(const WasmModule *mod) {
         uint32_t gidx = mod->num_global_imports + i;
         const char *gname = wasm_global_name(mod, gidx);
         if (i) printf(",");
-        printf("{\"index\":%u,\"val_type\":\"%s\",\"mutable\":%s",
+        printf("{\"index\":%u,\"val_type\":\"%s\",\"mutable\":%s,\"byte_offset\":%u,\"byte_size\":%u",
                gidx, wasm_valtype(mod->globals[i].val_type),
-               mod->globals[i].mutable_ ? "true" : "false");
+               mod->globals[i].mutable_ ? "true" : "false",
+               mod->globals[i].byte_offset, mod->globals[i].byte_size);
         if (gname) { printf(",\"name\":"); json_str(gname); }
         printf("}");
     }
@@ -1128,14 +1136,16 @@ void print_json(const WasmModule *mod) {
         if (i) printf(",");
         printf("{\"name\":");
         json_str(ex->name);
-        printf(",\"kind\":\"%s\",\"index\":%u}", wasm_kind_name(ex->kind), ex->index);
+        printf(",\"kind\":\"%s\",\"index\":%u,\"byte_offset\":%u,\"byte_size\":%u}",
+               wasm_kind_name(ex->kind), ex->index, ex->byte_offset, ex->byte_size);
     }
     printf("]");
 
     /* start */
     if (mod->has_start) {
         const char *sname = wasm_func_name(mod, mod->start_func);
-        printf(",\"start\":{\"func_index\":%u", mod->start_func);
+        printf(",\"start\":{\"func_index\":%u,\"byte_offset\":%u,\"byte_size\":%u",
+               mod->start_func, mod->start_byte_offset, mod->start_byte_size);
         if (sname) { printf(",\"name\":"); json_str(sname); }
         printf("}");
     } else {
@@ -1179,7 +1189,9 @@ void print_json(const WasmModule *mod) {
             }
         }
 
-        printf(",\"offset\":%u,\"body_size\":%u", code->func_offset, code->body_size);
+        printf(",\"offset\":%u,\"body_offset\":%u,\"body_size\":%u,\"byte_offset\":%u,\"byte_size\":%u",
+               code->func_offset, code->body_offset, code->body_size,
+               code->entry_offset, code->entry_size);
 
         /* locals */
         {
@@ -1232,7 +1244,8 @@ void print_json(const WasmModule *mod) {
             }
 
             if (!first_insn) printf(",");
-            printf("{\"offset\":%u,\"depth\":%d,\"text\":", off, depth);
+            printf("{\"offset\":%u,\"size\":%u,\"depth\":%d,\"text\":",
+                   off, (code->body_offset + (uint32_t)dr.pos) - off, depth);
             json_str(insn_buf);
             printf("}");
             first_insn = 0;
@@ -1260,7 +1273,8 @@ void print_json(const WasmModule *mod) {
             printf(",\"memory\":%u", ds->flags == 2 ? ds->mem_index : 0);
             if (ds->has_const_offset) printf(",\"offset\":%d", ds->const_offset);
         }
-        printf(",\"data_offset\":%u,\"data_size\":%u", ds->data_offset, ds->data_size);
+        printf(",\"byte_offset\":%u,\"byte_size\":%u,\"data_offset\":%u,\"data_size\":%u",
+               ds->entry_offset, ds->entry_size, ds->data_offset, ds->data_size);
         printf(",\"preview\":[");
         for (k = 0; k < preview_len; k++) {
             if (k) printf(",");

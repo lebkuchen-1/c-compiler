@@ -410,6 +410,210 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 .cfg-empty {
   padding: 24px; color: var(--subtext); font-size: 13px; text-align: center;
 }
+
+/* ── Module overview byte sync ── */
+.module-toolbar {
+  display: flex; align-items: center; gap: 8px; padding: 6px 12px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  font-family: monospace; font-size: 12px; color: var(--subtext); flex-shrink: 0;
+}
+.module-toolbar button {
+  margin-left: auto; padding: 3px 10px; border: 1px solid var(--border); border-radius: 5px;
+  background: var(--overlay); color: var(--blue); cursor: pointer; font-size: 11px;
+  font-family: system-ui, sans-serif; transition: background 0.12s, border-color 0.12s;
+}
+.module-toolbar button:hover { background: rgba(137, 180, 250, 0.14); border-color: var(--blue); }
+.meta-row[data-byte-start] {
+  display: flex; align-items: baseline; gap: 6px; padding: 2px 6px; border-radius: 4px;
+  cursor: pointer; transition: background 0.1s;
+}
+.meta-row[data-byte-start]:hover { background: rgba(137, 180, 250, 0.08); }
+.meta-row-main { flex: 1; min-width: 0; }
+.byte-loc {
+  font-size: 10px; color: var(--subtext); opacity: 0.65; white-space: nowrap;
+  padding: 0 5px; border-radius: 3px; border: 1px solid transparent;
+  cursor: pointer; flex-shrink: 0; transition: opacity 0.1s, border-color 0.1s, color 0.1s, background 0.1s;
+}
+.meta-row:hover .byte-loc, .fn-row:hover .byte-loc { opacity: 1; }
+.byte-loc:hover {
+  color: var(--blue); border-color: rgba(137, 180, 250, 0.45);
+  background: rgba(137, 180, 250, 0.12);
+}
+.fn-byte-link {
+  color: var(--teal); font-size: 11px; cursor: pointer; margin-left: 8px;
+}
+.fn-byte-link:hover { text-decoration: underline; }
+.meta-row.byte-hover, .fn-row.byte-hover, .insn.byte-hover {
+  background: rgba(250, 179, 135, 0.14) !important;
+}
+.meta-row.byte-selected, .fn-row.byte-selected {
+  background: rgba(137, 180, 250, 0.18) !important;
+  box-shadow: inset 2px 0 0 var(--blue);
+}
+
+/* ── Byte view ── */
+.byte-view {
+  display: flex; flex-direction: column; flex: 1; min-height: 0;
+  background: var(--overlay); font-family: monospace;
+}
+.byte-minimap {
+  display: flex; height: 10px; flex-shrink: 0; background: var(--surface);
+  border-bottom: 1px solid var(--border); position: relative; cursor: pointer;
+}
+.byte-minimap-seg {
+  height: 100%; min-width: 3px; opacity: 0.72; transition: opacity 0.1s;
+  border-right: 1px solid var(--overlay); position: relative;
+}
+.byte-minimap-seg:hover { opacity: 1; }
+.byte-minimap-marker {
+  position: absolute; top: 0; bottom: 0; pointer-events: none;
+  background: var(--peach); box-shadow: 0 0 0 1px rgba(250, 179, 135, 0.9);
+  min-width: 2px; display: none; z-index: 2;
+}
+.byte-minimap-pin {
+  position: absolute; top: 0; bottom: 0; pointer-events: none;
+  background: var(--blue); box-shadow: 0 0 0 1px rgba(137, 180, 250, 0.95);
+  min-width: 2px; display: none; z-index: 3;
+}
+.byte-toolbar {
+  display: flex; align-items: center; gap: 8px; padding: 5px 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  flex-shrink: 0; font-size: 12px; flex-wrap: wrap;
+}
+.byte-toolbar select, .byte-toolbar input {
+  background: var(--overlay); color: var(--text); border: 1px solid var(--border);
+  border-radius: 4px; padding: 2px 6px; font-family: monospace; font-size: 11px;
+}
+.byte-toolbar input { width: 92px; }
+.byte-toolbar select:focus, .byte-toolbar input:focus { outline: 1px solid var(--accent); }
+.byte-toolbar button {
+  padding: 2px 8px; border: 1px solid var(--border); border-radius: 4px;
+  background: var(--overlay); color: var(--text); cursor: pointer; font-size: 11px;
+  font-family: system-ui, sans-serif;
+}
+.byte-toolbar button:hover { background: var(--border); }
+.byte-toolbar .byte-tb-meta { color: var(--subtext); font-size: 11px; margin-left: auto; }
+.byte-inspector {
+  padding: 6px 10px; background: var(--surface); border-bottom: 1px solid var(--border);
+  flex-shrink: 0; font-size: 11px; line-height: 1.5; min-height: 46px;
+}
+.byte-insp-top {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+.byte-insp-crumb { color: var(--subtext); }
+.byte-insp-item { color: var(--blue); font-weight: 600; }
+.byte-insp-range { color: var(--teal); }
+.byte-insp-cursor { color: var(--peach); margin-left: auto; }
+.byte-insp-pin {
+  background: rgba(137, 180, 250, 0.16); color: var(--blue); border: 1px solid rgba(137, 180, 250, 0.4);
+  border-radius: 3px; padding: 0 5px; font-size: 10px; cursor: pointer;
+}
+.byte-insp-pin:hover { background: rgba(243, 139, 168, 0.2); color: var(--red); border-color: var(--red); }
+.byte-insp-actions { display: inline-flex; gap: 4px; }
+.byte-insp-btn {
+  background: var(--overlay); color: var(--green); border: 1px solid var(--border);
+  border-radius: 3px; padding: 0 6px; font-size: 10px; cursor: pointer;
+  font-family: system-ui, sans-serif;
+}
+.byte-insp-btn:hover { border-color: var(--green); background: rgba(166, 227, 161, 0.1); }
+.byte-fields {
+  display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; max-height: 62px; overflow-y: auto;
+}
+.byte-field-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 1px 6px; border-radius: 3px; font-size: 10px;
+  background: var(--overlay); border: 1px solid var(--border); color: var(--text);
+  cursor: pointer; transition: border-color 0.1s, background 0.1s;
+}
+.byte-field-pill:hover, .byte-field-pill.active {
+  border-color: var(--peach); background: rgba(250, 179, 135, 0.16);
+}
+.byte-field-hex { color: var(--mauve); }
+.byte-field-lbl { color: var(--subtext); }
+.byte-field-pill:hover .byte-field-lbl, .byte-field-pill.active .byte-field-lbl { color: var(--text); }
+.byte-col-hdr {
+  display: flex; align-items: center; padding: 3px 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  color: var(--subtext); font-size: 11px; user-select: none; flex-shrink: 0;
+}
+.byte-col-off { width: 74px; flex-shrink: 0; }
+.byte-col-hex { width: 396px; flex-shrink: 0; }
+.byte-col-ascii { flex-shrink: 0; padding-left: 8px; }
+.byte-viewport {
+  flex: 1; overflow-y: auto; overflow-x: auto; position: relative; min-height: 0;
+}
+.byte-viewport::-webkit-scrollbar { width: 8px; height: 8px; }
+.byte-viewport::-webkit-scrollbar-track { background: transparent; }
+.byte-viewport::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+.byte-spacer { position: relative; width: 100%; min-width: 630px; }
+.byte-rows { position: absolute; left: 0; right: 0; top: 0; }
+.byte-row {
+  display: flex; align-items: center; height: 22px; padding: 0 10px;
+  font-size: 12px; line-height: 22px; white-space: pre;
+}
+.byte-row:hover { background: rgba(255, 255, 255, 0.02); }
+.byte-off { width: 74px; flex-shrink: 0; color: var(--subtext); user-select: none; font-size: 11px; }
+.byte-hex-cells { display: inline-flex; align-items: center; width: 396px; flex-shrink: 0; }
+.byte-cell {
+  display: inline-block; width: 22px; text-align: center; border-radius: 2px;
+  cursor: pointer; margin-right: 2px; transition: background 0.06s;
+}
+.byte-cell.gap { margin-right: 10px; }
+.byte-cell.empty { cursor: default; }
+.byte-ascii-cells {
+  display: inline-flex; align-items: center; padding-left: 8px;
+  border-left: 1px solid var(--border); color: var(--subtext);
+}
+.byte-asc {
+  display: inline-block; width: 8.5px; text-align: center; border-radius: 2px;
+  cursor: pointer; font-size: 11.5px;
+}
+.byte-asc.nonprint { opacity: 0.35; }
+
+/* Section color tints */
+.bsec-header { color: var(--teal); }
+.bsec-type { color: var(--mauve); }
+.bsec-import { color: var(--blue); }
+.bsec-func { color: #74c7ec; }
+.bsec-table { color: var(--peach); }
+.bsec-mem { color: #f2cdcd; }
+.bsec-global { color: var(--yellow); }
+.bsec-export { color: var(--green); }
+.bsec-start { color: var(--green); }
+.bsec-elem { color: var(--peach); }
+.bsec-code { color: var(--text); }
+.bsec-data { color: var(--red); }
+.bsec-custom { color: var(--subtext); }
+.byte-cell.is-sec-hdr { font-weight: 700; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 2px; }
+
+.byte-minimap-seg.bsec-header { background: var(--teal); }
+.byte-minimap-seg.bsec-type { background: var(--mauve); }
+.byte-minimap-seg.bsec-import { background: var(--blue); }
+.byte-minimap-seg.bsec-func { background: #74c7ec; }
+.byte-minimap-seg.bsec-table { background: var(--peach); }
+.byte-minimap-seg.bsec-mem { background: #f2cdcd; }
+.byte-minimap-seg.bsec-global { background: var(--yellow); }
+.byte-minimap-seg.bsec-export { background: var(--green); }
+.byte-minimap-seg.bsec-start { background: var(--green); }
+.byte-minimap-seg.bsec-elem { background: var(--peach); }
+.byte-minimap-seg.bsec-code { background: #585b70; }
+.byte-minimap-seg.bsec-data { background: var(--red); }
+.byte-minimap-seg.bsec-custom { background: #45475a; }
+
+/* Byte selection / hover states */
+.byte-cell.b-selected, .byte-asc.b-selected {
+  background: rgba(137, 180, 250, 0.24); color: #ffffff;
+}
+.byte-cell.b-hover, .byte-asc.b-hover {
+  background: rgba(166, 227, 161, 0.18); color: #ffffff;
+}
+.byte-cell.b-sub, .byte-asc.b-sub {
+  background: rgba(250, 179, 135, 0.34) !important; color: #ffffff !important;
+  box-shadow: inset 0 0 0 1px rgba(250, 179, 135, 0.75);
+}
+.byte-cell.b-cursor, .byte-asc.b-cursor {
+  box-shadow: inset 0 0 0 1px var(--peach);
+}
 </style>
 </head>
 <body>
@@ -713,13 +917,14 @@ async function createDiswRunner(wasmBytes) {
         return count;
       },
       lseek: function(fd, offset, whence) {
-        if (fd < 0 || fd >= fdTable.length || !fdTable[fd]) return -1;
+        if (fd < 0 || fd >= fdTable.length || !fdTable[fd]) return -1n;
         var entry = fdTable[fd];
-        if (!entry.data) return -1;
-        if (whence === 0) entry.position = offset;
-        else if (whence === 1) entry.position += offset;
-        else if (whence === 2) entry.position = entry.data.length + offset;
-        return entry.position;
+        if (!entry.data) return -1n;
+        var off = Number(offset);
+        if (whence === 0) entry.position = off;
+        else if (whence === 1) entry.position += off;
+        else if (whence === 2) entry.position = entry.data.length + off;
+        return BigInt(entry.position);
       },
       __strtod_impl: function() { return 0; },
       __exit: function(status) { throw new ExitStatus(status); },
@@ -728,6 +933,23 @@ async function createDiswRunner(wasmBytes) {
       __unsetenv: function() { return -1; },
     }
   };
+
+  // Bind any remaining libc function imports emitted by compiler.js to explicit
+  // erroring stubs so instantiation does not fail when libc adds unused imports,
+  // while any unexpected runtime call fails loudly with the import name.
+  var modImports = WebAssembly.Module.imports(compiledModule);
+  for (var mi = 0; mi < modImports.length; mi++) {
+    var imp = modImports[mi];
+    if (imp.kind !== 'function') continue;
+    if (!imports[imp.module]) imports[imp.module] = {};
+    if (typeof imports[imp.module][imp.name] !== 'function') {
+      (function(modName, fnName) {
+        imports[modName][fnName] = function() {
+          throw new Error('disw host: unimplemented import ' + modName + '.' + fnName);
+        };
+      })(imp.module, imp.name);
+    }
+  }
 
   return function run(inputWasmBytes) {
     resetFS({ 'input.wasm': inputWasmBytes });
@@ -967,7 +1189,8 @@ function renderInsn(insn, funcIdx, foldId, blockId) {
     foldGutter = '<span class="insn-nofold"></span>';
   }
   var blockAttr = blockId !== undefined ? ' data-block="' + blockId + '"' : '';
-  return '<div class="insn" data-offset="' + insn.offset + '" data-fn="' + funcIdx + '"' + localAttr + globalAttr + blockAttr + srcAttr + '>' +
+  var sizeAttr = insn.size !== undefined ? ' data-size="' + insn.size + '"' : '';
+  return '<div class="insn" data-offset="' + insn.offset + '"' + sizeAttr + ' data-fn="' + funcIdx + '"' + localAttr + globalAttr + blockAttr + srcAttr + '>' +
     '<span class="insn-offset">' + insn.offset.toString(16).padStart(6, '0') + '</span>' +
     foldGutter +
     '<span class="insn-text">' + indent +
@@ -994,6 +1217,8 @@ for (var _pi = 0; _pi < 4; _pi++) {
 }
 var tabIdCounter = 0;
 var lastJson = null;
+var lastByteMap = null;
+var bytesTabPrevPane = null;
 
 function targetPane(preferred) {
   if (preferred < paneCount) return preferred;
@@ -1011,6 +1236,17 @@ function paneForNewTab() {
   var editorLoc = findTab('editor');
   var editorPane = editorLoc ? editorLoc.paneId : 0;
   return otherPane(editorPane);
+}
+
+function paneForByteView() {
+  var modLoc = findTab('module');
+  var modPane = modLoc ? modLoc.paneId : -1;
+  // Prefer an empty visible pane other than Module
+  for (var i = 0; i < paneCount; i++) {
+    if (i !== modPane && panes[i].tabs.length === 0) return i;
+  }
+  if (modPane >= 0 && paneCount > 1) return otherPane(modPane);
+  return paneForNewTab();
 }
 
 function updatePaneVisibility() {
@@ -1097,6 +1333,9 @@ function showActiveContent(paneId) {
       hasActive = true;
       if (t.type === 'editor' && t.data && t.data.editorView) {
         t.data.editorView.requestMeasure();
+      }
+      if (t.type === 'bytes' && t.data && t.data.refreshViewport) {
+        t.data.refreshViewport();
       }
     }
   }
@@ -1271,6 +1510,7 @@ document.addEventListener('click', function(e) {
   var items = [];
   if (!findTab('editor')) items.push({ label: 'Source Editor', action: function() { createTab(paneId, 'Source', 'editor', {}); editorTab = findTab('editor').tab; editorTab.contentEl.querySelector('.editor-wrap').appendChild(editorView.dom); editorTab.data.editorView = editorView; editorTab.data.editorParked = false; } });
   if (lastJson && !findTab('module')) items.push({ label: 'Module Overview', action: function() { createTab(paneId, 'Module', 'module', { json: lastJson }); } });
+  if (lastWasm && lastJson && !findTab('bytes')) items.push({ label: 'Byte View', action: function() { openByteViewTab(paneId); } });
   if (dbgInterp && !findTab('debug')) items.push({ label: 'Debug State', action: function() { createTab(paneId, 'Debug', 'debug', { key: 'debug' }); dbgUpdate(); } });
   if (dbgInterp && !findTab('stdout')) items.push({ label: 'Output', action: function() { createTab(paneId, 'Output', 'stdout', { key: 'stdout' }); dbgUpdate(); } });
   if (lastPrintedC && !findTab('printed')) items.push({ label: 'Printed C', action: function() { createTab(paneId, 'Printed C', 'printed', { source: lastPrintedC, key: 'printed' }); } });
@@ -1313,6 +1553,10 @@ function renderTabContent(tab) {
   if (tab.type === 'module') {
     tab.contentEl.innerHTML = '<div class="disasm-content"></div>';
     renderModuleOverview(tab);
+    return;
+  }
+  if (tab.type === 'bytes') {
+    renderByteViewTab(tab);
     return;
   }
   if (tab.type === 'function') {
@@ -1429,142 +1673,174 @@ function renderTabContent(tab) {
   }
 }
 
+function fmtByteLocHtml(start, len, key) {
+  if (start === undefined || len === undefined || len <= 0) return '';
+  return ' <span class="byte-loc" data-byte-jump="1" data-byte-start="' + start + '" data-byte-len="' + len + '"' +
+    (key ? ' data-byte-key="' + esc(key) + '"' : '') +
+    ' title="Inspect bytes 0x' + start.toString(16) + '..0x' + (start + len - 1).toString(16) + ' (' + len + ' B)">0x' +
+    start.toString(16) + ' &middot; ' + len + 'B</span>';
+}
+
+function byteRowAttrs(start, len, key) {
+  if (start === undefined || len === undefined || len <= 0) return '';
+  return ' data-byte-start="' + start + '" data-byte-len="' + len + '"' +
+    (key ? ' data-byte-key="' + esc(key) + '"' : '');
+}
+
 function renderModuleOverview(tab) {
   var json = tab.data.json;
   var wrap = tab.contentEl.querySelector('.disasm-content');
   var html = '';
 
-  html += '<details class="section-group" open><summary>';
+  var totalSize = lastWasm ? lastWasm.length : 0;
+  html += '<div class="module-toolbar">';
+  html += '<span>WASM v' + json.version + (totalSize ? ' &middot; ' + totalSize.toLocaleString() + ' bytes' : '') + ' &middot; ' + json.sections.length + ' sections</span>';
+  if (lastWasm) {
+    html += '<button type="button" class="btn-open-bytes" title="Open interactive hex &amp; byte view">Byte View</button>';
+  }
+  html += '</div>';
+
+  html += '<details class="section-group" data-mod-sec="Sections" open><summary>';
   html += '<span class="fn-name">Sections</span>';
   html += '<span class="fn-meta">version ' + json.version + ', ' + json.sections.length + ' sections</span>';
   html += '</summary><div class="meta-section">';
+  if (totalSize >= 8) {
+    html += '<div class="meta-row"' + byteRowAttrs(0, 8, 'header') + '>';
+    html += '<span class="meta-row-main"><span class="kind">Header</span> magic=\\0asm version=' + json.version + '</span>';
+    html += fmtByteLocHtml(0, 8, 'header');
+    html += '</div>';
+  }
   for (var si = 0; si < json.sections.length; si++) {
     var s = json.sections[si];
-    html += '<div class="meta-row"><span class="kind">' + s.name + '</span>';
+    var secStart = s.header_offset !== undefined ? s.header_offset : s.offset;
+    var secLen = (s.offset + s.size) - secStart;
+    var secKey = 'section:' + si;
+    html += '<div class="meta-row"' + byteRowAttrs(secStart, secLen, secKey) + '>';
+    html += '<span class="meta-row-main"><span class="kind">' + esc(s.name) + '</span>';
     html += ' offset=0x' + s.offset.toString(16) + ' size=' + s.size;
     if (s.count !== undefined) html += ' count=' + s.count;
-    html += '</div>';
+    html += '</span>' + fmtByteLocHtml(secStart, secLen, secKey) + '</div>';
   }
   html += '</div></details>';
 
   if (json.types && json.types.length > 0) {
-    html += '<details class="section-group"><summary>';
+    html += '<details class="section-group" data-mod-sec="Types"><summary>';
     html += '<span class="fn-name">Types</span>';
     html += '<span class="fn-meta">' + json.types.length + ' entries</span>';
     html += '</summary><div class="meta-section">';
     for (var ti = 0; ti < json.types.length; ti++) {
       var t = json.types[ti];
-      var body;
-      function fmtStorage(s) {
-        var out = s.type;
-        if (s.heap_type !== undefined) out += ' type[' + s.heap_type + ']';
-        if (s.mutable) out += ' mut';
-        return out;
-      }
-      if (t.kind === 'struct') {
-        var parts = (t.fields || []).map(function (f) { return fmtStorage(f.storage); });
-        body = parts.length ? 'struct { ' + parts.join(', ') + ' }' : 'struct {}';
-      } else if (t.kind === 'array') {
-        body = 'array ' + fmtStorage(t.elem);
-      } else {
-        body = '(' + (t.params || []).join(', ') + ') -> ' +
-               ((t.results || []).length === 0 ? 'void' : t.results.join(', '));
-      }
-      if (t.parent_index !== undefined) body += ' <: type[' + t.parent_index + ']';
-      html += '<div class="meta-row">[' + t.index + '] <span class="kind">' + esc(body) + '</span>';
+      var body = formatTypeBody(t);
+      var tKey = 'type:' + t.index;
+      html += '<div class="meta-row"' + byteRowAttrs(t.byte_offset, t.byte_size, tKey) + '>';
+      html += '<span class="meta-row-main">[' + t.index + '] <span class="kind">' + esc(body) + '</span>';
       if (t.name) html += ' <span class="name">' + esc(t.name) + '</span>';
-      html += '</div>';
+      html += '</span>' + fmtByteLocHtml(t.byte_offset, t.byte_size, tKey) + '</div>';
     }
     html += '</div></details>';
   }
 
   if (json.imports.length > 0) {
-    html += '<details class="section-group"><summary>';
+    html += '<details class="section-group" data-mod-sec="Imports"><summary>';
     html += '<span class="fn-name">Imports</span>';
     html += '<span class="fn-meta">' + json.imports.length + ' entries</span>';
     html += '</summary><div class="meta-section">';
     for (var ii = 0; ii < json.imports.length; ii++) {
       var im = json.imports[ii];
-      html += '<div class="meta-row"><span class="kind">' + im.kind + '</span> ';
+      var imKey = 'import:' + ii;
+      html += '<div class="meta-row"' + byteRowAttrs(im.byte_offset, im.byte_size, imKey) + '>';
+      html += '<span class="meta-row-main"><span class="kind">' + im.kind + '</span> ';
       html += '<span class="name">' + esc(im.module) + '.' + esc(im.name) + '</span>';
       if (im.type_index !== undefined) html += ' sig=' + im.type_index;
-      html += '</div>';
+      html += '</span>' + fmtByteLocHtml(im.byte_offset, im.byte_size, imKey) + '</div>';
     }
     html += '</div></details>';
   }
 
   if (json.exports.length > 0) {
-    html += '<details class="section-group"><summary>';
+    html += '<details class="section-group" data-mod-sec="Exports"><summary>';
     html += '<span class="fn-name">Exports</span>';
     html += '<span class="fn-meta">' + json.exports.length + ' entries</span>';
     html += '</summary><div class="meta-section">';
     for (var ei = 0; ei < json.exports.length; ei++) {
       var ex = json.exports[ei];
       var exportClickable = ex.kind === 'func';
-      html += '<div class="meta-row' + (exportClickable ? ' fn-row' : '') + '"' + (exportClickable ? ' data-fn-index="' + ex.index + '"' : '') + '>';
-      html += '<span class="kind">' + ex.kind + '</span> ';
-      html += '<span class="name">' + esc(ex.name) + '</span> -&gt; [' + ex.index + ']</div>';
+      var exKey = 'export:' + ei;
+      html += '<div class="meta-row' + (exportClickable ? ' fn-row' : '') + '"' +
+        (exportClickable ? ' data-fn-index="' + ex.index + '"' : '') +
+        byteRowAttrs(ex.byte_offset, ex.byte_size, exKey) + '>';
+      html += '<span class="meta-row-main"><span class="kind">' + ex.kind + '</span> ';
+      html += '<span class="name">' + esc(ex.name) + '</span> -&gt; [' + ex.index + ']</span>';
+      html += fmtByteLocHtml(ex.byte_offset, ex.byte_size, exKey) + '</div>';
     }
     html += '</div></details>';
   }
 
   if (json.globals.length > 0) {
-    html += '<details class="section-group"><summary>';
+    html += '<details class="section-group" data-mod-sec="Globals"><summary>';
     html += '<span class="fn-name">Globals</span>';
     html += '<span class="fn-meta">' + json.globals.length + ' entries</span>';
     html += '</summary><div class="meta-section">';
     for (var gi = 0; gi < json.globals.length; gi++) {
       var g = json.globals[gi];
-      html += '<div class="meta-row">[' + g.index + '] <span class="kind">' + g.val_type + '</span> ' + (g.mutable ? 'mut' : 'const');
+      var gKey = 'global:' + g.index;
+      html += '<div class="meta-row"' + byteRowAttrs(g.byte_offset, g.byte_size, gKey) + '>';
+      html += '<span class="meta-row-main">[' + g.index + '] <span class="kind">' + g.val_type + '</span> ' + (g.mutable ? 'mut' : 'const');
       if (g.name) html += ' <span class="name">' + esc(g.name) + '</span>';
-      html += '</div>';
+      html += '</span>' + fmtByteLocHtml(g.byte_offset, g.byte_size, gKey) + '</div>';
     }
     html += '</div></details>';
   }
 
   if (json.tables && json.tables.length > 0) {
-    html += '<details class="section-group"><summary>';
+    html += '<details class="section-group" data-mod-sec="Tables"><summary>';
     html += '<span class="fn-name">Tables</span>';
     html += '<span class="fn-meta">' + json.tables.length + ' entries</span>';
     html += '</summary><div class="meta-section">';
     for (var tbi = 0; tbi < json.tables.length; tbi++) {
       var tb = json.tables[tbi];
-      html += '<div class="meta-row">[' + tb.index + '] <span class="kind">' + tb.elem_type + '</span> ';
+      var tbKey = 'table:' + tb.index;
+      html += '<div class="meta-row"' + byteRowAttrs(tb.byte_offset, tb.byte_size, tbKey) + '>';
+      html += '<span class="meta-row-main">[' + tb.index + '] <span class="kind">' + tb.elem_type + '</span> ';
       html += 'initial=' + tb.initial;
       if (tb.maximum !== undefined) html += ' max=' + tb.maximum;
-      html += '</div>';
+      html += '</span>' + fmtByteLocHtml(tb.byte_offset, tb.byte_size, tbKey) + '</div>';
     }
     html += '</div></details>';
   }
 
   if (json.memories && json.memories.length > 0) {
-    html += '<details class="section-group"><summary>';
+    html += '<details class="section-group" data-mod-sec="Memories"><summary>';
     html += '<span class="fn-name">Memories</span>';
     html += '<span class="fn-meta">' + json.memories.length + ' entries</span>';
     html += '</summary><div class="meta-section">';
     for (var mi = 0; mi < json.memories.length; mi++) {
       var m = json.memories[mi];
-      html += '<div class="meta-row">[' + m.index + '] initial=' + m.initial + ' page' + (m.initial === 1 ? '' : 's');
+      var mKey = 'memory:' + m.index;
+      html += '<div class="meta-row"' + byteRowAttrs(m.byte_offset, m.byte_size, mKey) + '>';
+      html += '<span class="meta-row-main">[' + m.index + '] initial=' + m.initial + ' page' + (m.initial === 1 ? '' : 's');
       if (m.maximum !== undefined) html += ' max=' + m.maximum;
-      html += '</div>';
+      html += '</span>' + fmtByteLocHtml(m.byte_offset, m.byte_size, mKey) + '</div>';
     }
     html += '</div></details>';
   }
 
   if (json.start) {
-    html += '<details class="section-group"><summary>';
+    var stKey = 'start:0';
+    html += '<details class="section-group" data-mod-sec="Start"><summary>';
     html += '<span class="fn-name">Start</span>';
     html += '<span class="fn-meta">func[' + json.start.func_index + ']' + (json.start.name ? ' ' + json.start.name : '') + '</span>';
     html += '</summary><div class="meta-section">';
-    html += '<div class="meta-row fn-row" data-fn-index="' + json.start.func_index + '">';
-    html += '<span class="kind">func</span> [' + json.start.func_index + ']';
+    html += '<div class="meta-row fn-row" data-fn-index="' + json.start.func_index + '"' +
+      byteRowAttrs(json.start.byte_offset, json.start.byte_size, stKey) + '>';
+    html += '<span class="meta-row-main"><span class="kind">func</span> [' + json.start.func_index + ']';
     if (json.start.name) html += ' <span class="name">' + esc(json.start.name) + '</span>';
-    html += '</div></div></details>';
+    html += '</span>' + fmtByteLocHtml(json.start.byte_offset, json.start.byte_size, stKey) + '</div></div></details>';
   }
 
   if (json.code.length > 0) {
     var totalInsns = json.code.reduce(function(s, f) { return s + f.instructions.length; }, 0);
-    html += '<details class="section-group" open><summary>';
+    html += '<details class="section-group" data-mod-sec="Code" open><summary>';
     html += '<span class="fn-name">Code</span>';
     html += '<span class="fn-meta">' + json.code.length + ' functions, ' + totalInsns + ' instructions</span>';
     html += '</summary><div class="fn-list">';
@@ -1573,10 +1849,14 @@ function renderModuleOverview(tab) {
       var name = fn.name || ('func[' + fn.index + ']');
       var sig = fn.signature || '';
       var nInsns = fn.instructions.length;
-      html += '<div class="fn-row" data-fn-index="' + fn.index + '">';
+      var fnKey = 'code:' + fn.index;
+      var fnBStart = fn.byte_offset !== undefined ? fn.byte_offset : fn.offset;
+      var fnBLen = fn.byte_size !== undefined ? fn.byte_size : fn.body_size;
+      html += '<div class="fn-row" data-fn-index="' + fn.index + '"' + byteRowAttrs(fnBStart, fnBLen, fnKey) + '>';
       html += '<span class="fn-name">' + esc(name) + '</span>';
       html += '<span class="fn-sig">' + esc(sig) + '</span>';
       html += '<span class="fn-meta">' + nInsns + ' insns, ' + fn.body_size + ' bytes</span>';
+      html += fmtByteLocHtml(fnBStart, fnBLen, fnKey);
       html += '</div>';
     }
     html += '</div></details>';
@@ -1584,13 +1864,17 @@ function renderModuleOverview(tab) {
 
   if (json.data && json.data.length > 0) {
     var totalDataBytes = json.data.reduce(function(s, d) { return s + d.data_size; }, 0);
-    html += '<details class="section-group"><summary>';
+    html += '<details class="section-group" data-mod-sec="Data"><summary>';
     html += '<span class="fn-name">Data</span>';
     html += '<span class="fn-meta">' + json.data.length + ' segments, ' + totalDataBytes + ' bytes</span>';
     html += '</summary><div class="meta-section">';
     for (var di = 0; di < json.data.length; di++) {
       var d = json.data[di];
-      html += '<div class="meta-row">[' + d.index + '] <span class="kind">' + d.mode + '</span>';
+      var dStart = d.byte_offset !== undefined ? d.byte_offset : d.data_offset;
+      var dLen = d.byte_size !== undefined ? d.byte_size : d.data_size;
+      var dKey = 'data:' + d.index;
+      html += '<div class="meta-row"' + byteRowAttrs(dStart, dLen, dKey) + '>';
+      html += '<span class="meta-row-main">[' + d.index + '] <span class="kind">' + d.mode + '</span>';
       if (d.mode === 'active') {
         html += ' mem=' + d.memory;
         if (d.offset !== undefined) html += ' offset=0x' + (d.offset >>> 0).toString(16);
@@ -1614,7 +1898,7 @@ function renderModuleOverview(tab) {
         html += '<br>"' + esc(ascii) + '"' + (d.data_size > d.preview.length ? ' …' : '');
         html += '</div>';
       }
-      html += '</div>';
+      html += '</span>' + fmtByteLocHtml(dStart, dLen, dKey) + '</div>';
     }
     html += '</div></details>';
   }
@@ -1622,10 +1906,53 @@ function renderModuleOverview(tab) {
   wrap.innerHTML = html;
 
   wrap.addEventListener('click', function(e) {
-    var row = e.target.closest('.fn-row');
+    if (e.target.closest('.btn-open-bytes')) {
+      openByteViewTab();
+      return;
+    }
+    var byteJump = e.target.closest('[data-byte-jump]');
+    if (byteJump) {
+      e.stopPropagation();
+      var bStart = parseInt(byteJump.getAttribute('data-byte-start'), 10);
+      var bLen = parseInt(byteJump.getAttribute('data-byte-len'), 10);
+      var bKey = byteJump.getAttribute('data-byte-key') || null;
+      selectBytesFromModule(bStart, bLen, bKey);
+      return;
+    }
+    var fnRow = e.target.closest('.fn-row');
+    if (fnRow) {
+      var fnIndex = parseInt(fnRow.getAttribute('data-fn-index'), 10);
+      openFunctionTab(fnIndex);
+      return;
+    }
+    var byteRow = e.target.closest('[data-byte-start]');
+    if (byteRow) {
+      var rStart = parseInt(byteRow.getAttribute('data-byte-start'), 10);
+      var rLen = parseInt(byteRow.getAttribute('data-byte-len'), 10);
+      var rKey = byteRow.getAttribute('data-byte-key') || null;
+      selectBytesFromModule(rStart, rLen, rKey);
+    }
+  });
+
+  // Module Overview → Byte View hover highlight
+  var lastHoverKey = null;
+  wrap.addEventListener('mouseover', function(e) {
+    var row = e.target.closest('[data-byte-start]');
     if (!row) return;
-    var fnIndex = parseInt(row.getAttribute('data-fn-index'), 10);
-    openFunctionTab(fnIndex);
+    var key = row.getAttribute('data-byte-key') || (row.getAttribute('data-byte-start') + ':' + row.getAttribute('data-byte-len'));
+    if (key === lastHoverKey) return;
+    lastHoverKey = key;
+    var start = parseInt(row.getAttribute('data-byte-start'), 10);
+    var len = parseInt(row.getAttribute('data-byte-len'), 10);
+    hoverBytesExternal(start, len, row.getAttribute('data-byte-key') || null);
+  });
+  wrap.addEventListener('mouseout', function(e) {
+    var row = e.target.closest('[data-byte-start]');
+    if (!row) return;
+    var related = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('[data-byte-start]') : null;
+    if (related === row) return;
+    lastHoverKey = null;
+    clearBytesExternalHover();
   });
 }
 
@@ -1742,6 +2069,11 @@ function renderFunctionDetail(tab) {
     var srcLabel = fnSrcLoc.file.replace(/^.*\//, '') + ':' + fnSrcLoc.line;
     html += ' <span class="fn-source-link" data-src-file="' + esc(fnSrcLoc.file) + '" data-src-line="' + fnSrcLoc.line + '">' + esc(srcLabel) + '</span>';
   }
+  var fnByteStart = fn.byte_offset !== undefined ? fn.byte_offset : fn.offset;
+  var fnByteSize = fn.byte_size !== undefined ? fn.byte_size : fn.body_size;
+  if (fnByteStart !== undefined && fnByteSize > 0) {
+    html += ' <span class="fn-byte-link" data-byte-start="' + fnByteStart + '" data-byte-len="' + fnByteSize + '" data-byte-key="code:' + fn.index + '" title="Inspect function bytes">bytes @0x' + fnByteStart.toString(16) + '</span>';
+  }
   html += '<span class="fn-meta">' + fn.instructions.length + ' instructions, ' + fn.body_size + ' bytes</span>';
   html += '</div>';
 
@@ -1850,13 +2182,42 @@ function renderFunctionDetail(tab) {
     if (ellipsis) ellipsis.classList.toggle('visible', collapsed);
   });
 
-  // Source link click handler (function header + per-instruction links)
+  // Source / Byte link click handler (function header + per-instruction links)
   wrap.addEventListener('click', function(e) {
+    var byteLink = e.target.closest('.fn-byte-link');
+    if (byteLink) {
+      selectBytesFromModule(
+        parseInt(byteLink.getAttribute('data-byte-start'), 10),
+        parseInt(byteLink.getAttribute('data-byte-len'), 10),
+        byteLink.getAttribute('data-byte-key') || null
+      );
+      return;
+    }
     var fnLink = e.target.closest('.insn-fn-link');
     if (fnLink) { openFunctionTab(parseInt(fnLink.getAttribute('data-fn-index'))); return; }
     var srcLink = e.target.closest('.fn-source-link') || e.target.closest('.insn-src-link');
     if (!srcLink) return;
     openSourceTab(srcLink.getAttribute('data-src-file'), parseInt(srcLink.getAttribute('data-src-line')));
+  });
+
+  // Assembly → Byte View hover highlighting
+  var lastInsnByteOff = -1;
+  wrap.addEventListener('mouseover', function(e) {
+    var insnEl = e.target.closest('.insn[data-offset][data-size]');
+    if (!insnEl) return;
+    var off = parseInt(insnEl.getAttribute('data-offset'), 10);
+    var sz = parseInt(insnEl.getAttribute('data-size'), 10);
+    if (off === lastInsnByteOff || !(sz > 0)) return;
+    lastInsnByteOff = off;
+    hoverBytesExternal(off, sz, 'code:' + fn.index, { subStart: off, subEnd: off + sz, subLabel: (insnEl.querySelector('.insn-text') || {}).textContent || '' });
+  });
+  wrap.addEventListener('mouseout', function(e) {
+    var insnEl = e.target.closest('.insn[data-offset][data-size]');
+    if (!insnEl) return;
+    var rel = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('.insn[data-offset][data-size]') : null;
+    if (rel === insnEl) return;
+    lastInsnByteOff = -1;
+    clearBytesExternalHover();
   });
 
   // Assembly → Source + Printed C hover highlighting
@@ -1923,6 +2284,1150 @@ function renderFunctionDetail(tab) {
     hlBlockElements = [];
   });
 }
+
+// ── Byte View & Module Sync ──
+
+function formatTypeBody(t) {
+  function fmtStorage(s) {
+    var out = s.type;
+    if (s.heap_type !== undefined) out += ' type[' + s.heap_type + ']';
+    if (s.mutable) out += ' mut';
+    return out;
+  }
+  var body;
+  if (t.kind === 'struct') {
+    var parts = (t.fields || []).map(function(f) { return fmtStorage(f.storage); });
+    body = parts.length ? 'struct { ' + parts.join(', ') + ' }' : 'struct {}';
+  } else if (t.kind === 'array') {
+    body = 'array ' + fmtStorage(t.elem);
+  } else {
+    body = '(' + (t.params || []).join(', ') + ') -> ' +
+           ((t.results || []).length === 0 ? 'void' : t.results.join(', '));
+  }
+  if (t.parent_index !== undefined) body += ' <: type[' + t.parent_index + ']';
+  return body;
+}
+
+function sectionColorClass(id) {
+  switch (id) {
+    case -1: return 'bsec-header';
+    case 0: return 'bsec-custom';
+    case 1: return 'bsec-type';
+    case 2: return 'bsec-import';
+    case 3: return 'bsec-func';
+    case 4: return 'bsec-table';
+    case 5: return 'bsec-mem';
+    case 6: return 'bsec-global';
+    case 7: return 'bsec-export';
+    case 8: return 'bsec-start';
+    case 9: return 'bsec-elem';
+    case 10: return 'bsec-code';
+    case 11: case 12: return 'bsec-data';
+    default: return 'bsec-custom';
+  }
+}
+
+function buildByteMap(bytes, json) {
+  var sections = [];
+  var items = [];
+  var byKey = {};
+
+  function addItem(it) {
+    if (it.start === undefined || it.end === undefined || it.end <= it.start) return;
+    items.push(it);
+    if (it.key) byKey[it.key] = it;
+  }
+
+  if (bytes.length >= 8) {
+    var hdrSec = {
+      id: -1,
+      name: 'Header',
+      headerStart: 0,
+      payloadStart: 0,
+      end: 8,
+      colorClass: 'bsec-header',
+      key: 'header',
+      label: 'WASM Header',
+    };
+    sections.push(hdrSec);
+    addItem({
+      key: 'header',
+      kind: 'header',
+      section: hdrSec,
+      start: 0,
+      end: 8,
+      label: 'WASM Header (magic + version ' + json.version + ')',
+      modKey: 'header',
+      modSec: 'Sections',
+    });
+  }
+
+  var secById = {};
+  for (var si = 0; si < json.sections.length; si++) {
+    var s = json.sections[si];
+    var hStart = s.header_offset !== undefined ? s.header_offset : s.offset;
+    var secObj = {
+      id: s.id,
+      sectionIndex: si,
+      name: s.name,
+      headerStart: hStart,
+      payloadStart: s.offset,
+      end: s.offset + s.size,
+      count: s.count,
+      colorClass: sectionColorClass(s.id),
+      key: 'section:' + si,
+      label: s.name + ' section',
+    };
+    sections.push(secObj);
+    if (!secById[s.id]) secById[s.id] = secObj;
+    byKey[secObj.key] = {
+      key: secObj.key,
+      kind: 'section',
+      section: secObj,
+      start: secObj.headerStart,
+      end: secObj.end,
+      label: s.name + ' section (' + s.size + ' B payload)',
+      modKey: secObj.key,
+      modSec: 'Sections',
+      raw: s,
+    };
+  }
+
+  if (json.types) {
+    for (var ti = 0; ti < json.types.length; ti++) {
+      var t = json.types[ti];
+      if (t.byte_offset === undefined) continue;
+      addItem({
+        key: 'type:' + t.index,
+        kind: 'type',
+        section: secById[1] || null,
+        start: t.byte_offset,
+        end: t.byte_offset + t.byte_size,
+        label: 'Type [' + t.index + '] ' + formatTypeBody(t) + (t.name ? ' ' + t.name : ''),
+        modKey: 'type:' + t.index,
+        modSec: 'Types',
+        raw: t,
+      });
+    }
+  }
+
+  if (json.imports) {
+    for (var ii = 0; ii < json.imports.length; ii++) {
+      var im = json.imports[ii];
+      if (im.byte_offset === undefined) continue;
+      addItem({
+        key: 'import:' + ii,
+        kind: 'import',
+        section: secById[2] || null,
+        start: im.byte_offset,
+        end: im.byte_offset + im.byte_size,
+        label: 'Import [' + ii + '] ' + im.kind + ' ' + im.module + '.' + im.name +
+               (im.type_index !== undefined ? ' (sig=' + im.type_index + ')' : ''),
+        modKey: 'import:' + ii,
+        modSec: 'Imports',
+        raw: im,
+      });
+    }
+  }
+
+  if (json.functions) {
+    for (var fi = 0; fi < json.functions.length; fi++) {
+      var f = json.functions[fi];
+      if (f.byte_offset === undefined) continue;
+      addItem({
+        key: 'funcdecl:' + f.index,
+        kind: 'funcdecl',
+        section: secById[3] || null,
+        start: f.byte_offset,
+        end: f.byte_offset + f.byte_size,
+        label: 'Function [' + f.index + ']' + (f.name ? ' ' + f.name : '') + ' -> type[' + f.type_index + ']',
+        modKey: 'code:' + f.index,
+        modSec: 'Code',
+        fnIndex: f.index,
+        raw: f,
+      });
+    }
+  }
+
+  if (json.tables) {
+    for (var tbi = 0; tbi < json.tables.length; tbi++) {
+      var tb = json.tables[tbi];
+      if (tb.byte_offset === undefined) continue;
+      addItem({
+        key: 'table:' + tb.index,
+        kind: 'table',
+        section: secById[4] || null,
+        start: tb.byte_offset,
+        end: tb.byte_offset + tb.byte_size,
+        label: 'Table [' + tb.index + '] ' + tb.elem_type + ' init=' + tb.initial +
+               (tb.maximum !== undefined ? ' max=' + tb.maximum : ''),
+        modKey: 'table:' + tb.index,
+        modSec: 'Tables',
+        raw: tb,
+      });
+    }
+  }
+
+  if (json.memories) {
+    for (var mi = 0; mi < json.memories.length; mi++) {
+      var m = json.memories[mi];
+      if (m.byte_offset === undefined) continue;
+      addItem({
+        key: 'memory:' + m.index,
+        kind: 'memory',
+        section: secById[5] || null,
+        start: m.byte_offset,
+        end: m.byte_offset + m.byte_size,
+        label: 'Memory [' + m.index + '] init=' + m.initial +
+               (m.maximum !== undefined ? ' max=' + m.maximum : ''),
+        modKey: 'memory:' + m.index,
+        modSec: 'Memories',
+        raw: m,
+      });
+    }
+  }
+
+  if (json.globals) {
+    for (var gi = 0; gi < json.globals.length; gi++) {
+      var g = json.globals[gi];
+      if (g.byte_offset === undefined) continue;
+      addItem({
+        key: 'global:' + g.index,
+        kind: 'global',
+        section: secById[6] || null,
+        start: g.byte_offset,
+        end: g.byte_offset + g.byte_size,
+        label: 'Global [' + g.index + '] ' + g.val_type + ' ' + (g.mutable ? 'mut' : 'const') +
+               (g.name ? ' ' + g.name : ''),
+        modKey: 'global:' + g.index,
+        modSec: 'Globals',
+        raw: g,
+      });
+    }
+  }
+
+  if (json.exports) {
+    for (var ei = 0; ei < json.exports.length; ei++) {
+      var ex = json.exports[ei];
+      if (ex.byte_offset === undefined) continue;
+      addItem({
+        key: 'export:' + ei,
+        kind: 'export',
+        section: secById[7] || null,
+        start: ex.byte_offset,
+        end: ex.byte_offset + ex.byte_size,
+        label: 'Export ' + ex.kind + ' "' + ex.name + '" -> [' + ex.index + ']',
+        modKey: 'export:' + ei,
+        modSec: 'Exports',
+        fnIndex: ex.kind === 'func' ? ex.index : undefined,
+        raw: ex,
+      });
+    }
+  }
+
+  if (json.start && json.start.byte_offset !== undefined) {
+    addItem({
+      key: 'start:0',
+      kind: 'start',
+      section: secById[8] || null,
+      start: json.start.byte_offset,
+      end: json.start.byte_offset + json.start.byte_size,
+      label: 'Start func[' + json.start.func_index + ']' + (json.start.name ? ' ' + json.start.name : ''),
+      modKey: 'start:0',
+      modSec: 'Start',
+      fnIndex: json.start.func_index,
+      raw: json.start,
+    });
+  }
+
+  if (json.code) {
+    for (var ci = 0; ci < json.code.length; ci++) {
+      var fn = json.code[ci];
+      var cStart = fn.byte_offset !== undefined ? fn.byte_offset : fn.offset;
+      var cSize = fn.byte_size !== undefined ? fn.byte_size : fn.body_size;
+      if (cStart === undefined || !(cSize > 0)) continue;
+      addItem({
+        key: 'code:' + fn.index,
+        kind: 'code',
+        section: secById[10] || null,
+        start: cStart,
+        end: cStart + cSize,
+        label: 'Code: ' + (fn.name || 'func[' + fn.index + ']') + (fn.signature ? ' ' + fn.signature : ''),
+        modKey: 'code:' + fn.index,
+        modSec: 'Code',
+        fnIndex: fn.index,
+        raw: fn,
+      });
+    }
+  }
+
+  if (json.data) {
+    for (var di = 0; di < json.data.length; di++) {
+      var d = json.data[di];
+      var dStart = d.byte_offset !== undefined ? d.byte_offset : d.data_offset;
+      var dSize = d.byte_size !== undefined ? d.byte_size : d.data_size;
+      if (dStart === undefined || !(dSize > 0)) continue;
+      addItem({
+        key: 'data:' + d.index,
+        kind: 'data',
+        section: secById[11] || null,
+        start: dStart,
+        end: dStart + dSize,
+        label: 'Data [' + d.index + '] ' + d.mode +
+               (d.offset !== undefined ? ' @mem 0x' + (d.offset >>> 0).toString(16) : '') +
+               ' (' + d.data_size + ' B)',
+        modKey: 'data:' + d.index,
+        modSec: 'Data',
+        raw: d,
+      });
+    }
+  }
+
+  items.sort(function(a, b) { return a.start - b.start; });
+  return { bytes: bytes, sections: sections, items: items, byKey: byKey };
+}
+
+function findSectionAtOffset(bm, off) {
+  var secs = bm.sections;
+  var lo = 0, hi = secs.length - 1;
+  while (lo <= hi) {
+    var mid = (lo + hi) >> 1;
+    var s = secs[mid];
+    if (off < s.headerStart) hi = mid - 1;
+    else if (off >= s.end) lo = mid + 1;
+    else return s;
+  }
+  return null;
+}
+
+function findItemAtOffset(bm, off) {
+  var arr = bm.items;
+  var lo = 0, hi = arr.length - 1;
+  while (lo <= hi) {
+    var mid = (lo + hi) >> 1;
+    var it = arr[mid];
+    if (off < it.start) hi = mid - 1;
+    else if (off >= it.end) lo = mid + 1;
+    else return it;
+  }
+  return null;
+}
+
+function findInsnAtOffset(fn, off) {
+  var insns = fn && fn.instructions;
+  if (!insns || !insns.length) return null;
+  var lo = 0, hi = insns.length - 1;
+  while (lo <= hi) {
+    var mid = (lo + hi) >> 1;
+    var ins = insns[mid];
+    var end = ins.offset + (ins.size || 1);
+    if (off < ins.offset) hi = mid - 1;
+    else if (off >= end) lo = mid + 1;
+    else return ins;
+  }
+  return null;
+}
+
+function readLebU32At(bytes, pos, limit) {
+  var start = pos, val = 0, shift = 0;
+  while (pos < limit) {
+    var b = bytes[pos++];
+    val |= (b & 0x7f) << shift;
+    if ((b & 0x80) === 0) break;
+    shift += 7;
+  }
+  return { val: val >>> 0, start: start, end: pos };
+}
+
+function readLebI32At(bytes, pos, limit) {
+  var start = pos, val = 0, shift = 0, b = 0;
+  while (pos < limit) {
+    b = bytes[pos++];
+    val |= (b & 0x7f) << shift;
+    shift += 7;
+    if ((b & 0x80) === 0) break;
+  }
+  if (shift < 32 && (b & 0x40)) val |= -(1 << shift);
+  return { val: val, start: start, end: pos };
+}
+
+function wasmValTypeLabel(code) {
+  switch (code) {
+    case 0x7f: return 'i32';
+    case 0x7e: return 'i64';
+    case 0x7d: return 'f32';
+    case 0x7c: return 'f64';
+    case 0x7b: return 'v128';
+    case 0x78: return 'i8';
+    case 0x77: return 'i16';
+    case 0x70: return 'funcref';
+    case 0x6f: return 'externref';
+    case 0x6e: return 'anyref';
+    case 0x6d: return 'eqref';
+    case 0x6c: return 'i31ref';
+    case 0x6b: return 'structref';
+    case 0x6a: return 'arrayref';
+    case 0x73: return 'nullfuncref';
+    case 0x72: return 'nullexternref';
+    case 0x71: return 'nullref';
+    case 0x64: return 'ref';
+    case 0x63: return 'ref null';
+    default: return '0x' + code.toString(16);
+  }
+}
+
+function fmtHexSlice(bytes, start, end, maxBytes) {
+  var cap = maxBytes || 8;
+  var n = Math.min(end - start, cap);
+  var out = '';
+  for (var i = 0; i < n; i++) {
+    if (i) out += ' ';
+    var b = bytes[start + i];
+    out += (b < 16 ? '0' : '') + b.toString(16);
+  }
+  if (end - start > cap) out += ' …';
+  return out;
+}
+
+function decodeItemFields(bytes, item, cursorOff) {
+  if (!item) return [];
+  var fields = [];
+  var pos = item.start;
+  var end = item.end;
+  var utf8 = new TextDecoder('utf-8');
+
+  function pushField(s, e, lbl) {
+    if (e <= s || s < 0 || e > bytes.length) return;
+    fields.push({ start: s, end: e, label: lbl, hex: fmtHexSlice(bytes, s, e, 6) });
+  }
+
+  function readValTypeField(prefix) {
+    var s = pos;
+    var code = bytes[pos++];
+    var lbl = wasmValTypeLabel(code);
+    if (code === 0x63 || code === 0x64) {
+      var ht = readLebI32At(bytes, pos, end);
+      pos = ht.end;
+      lbl += ' ' + (ht.val >= 0 ? 'type[' + ht.val + ']' : wasmValTypeLabel(ht.val & 0x7f));
+    }
+    pushField(s, pos, prefix + lbl);
+  }
+
+  function readStorageField(prefix) {
+    var s = pos;
+    var code = bytes[pos++];
+    var lbl = wasmValTypeLabel(code);
+    if (code === 0x63 || code === 0x64) {
+      var ht = readLebI32At(bytes, pos, end);
+      pos = ht.end;
+      lbl += ' ' + (ht.val >= 0 ? 'type[' + ht.val + ']' : wasmValTypeLabel(ht.val & 0x7f));
+    }
+    var mut = pos < end ? bytes[pos++] : 0;
+    pushField(s, pos, prefix + lbl + (mut ? ' mut' : ''));
+  }
+
+  function readNameField(prefix) {
+    var lenR = readLebU32At(bytes, pos, end);
+    pos = lenR.end;
+    var strEnd = Math.min(pos + lenR.val, end);
+    var txt = utf8.decode(bytes.subarray(pos, strEnd));
+    pushField(lenR.start, lenR.end, prefix + 'len=' + lenR.val);
+    if (strEnd > pos) pushField(pos, strEnd, prefix + '"' + txt + '"');
+    pos = strEnd;
+  }
+
+  function readLimitsFields() {
+    if (pos >= end) return;
+    var flPos = pos;
+    var fl = bytes[pos++];
+    pushField(flPos, pos, fl & 1 ? 'limits (min+max)' : 'limits (min)');
+    var initR = readLebU32At(bytes, pos, end);
+    pos = initR.end;
+    pushField(initR.start, initR.end, 'initial=' + initR.val);
+    if (fl & 1) {
+      var maxR = readLebU32At(bytes, pos, end);
+      pos = maxR.end;
+      pushField(maxR.start, maxR.end, 'max=' + maxR.val);
+    }
+  }
+
+  if (item.kind === 'header') {
+    pushField(0, 4, 'magic "\\0asm"');
+    pushField(4, 8, 'version ' + (bytes[4] | (bytes[5] << 8) | (bytes[6] << 16) | (bytes[7] << 24)));
+  } else if (item.kind === 'section' && item.section) {
+    var sObj = item.section;
+    var idPos = sObj.headerStart;
+    pushField(idPos, idPos + 1, 'id=' + sObj.id + ' (' + sObj.name + ')');
+    var szR = readLebU32At(bytes, idPos + 1, sObj.end);
+    pushField(szR.start, szR.end, 'size=' + szR.val + ' B');
+    if (sObj.id === 0 && sObj.payloadStart < sObj.end) {
+      pos = sObj.payloadStart;
+      readNameField('name ');
+      if (pos < sObj.end) pushField(pos, sObj.end, 'payload (' + (sObj.end - pos) + ' B)');
+    } else if (sObj.count !== undefined && sObj.payloadStart < sObj.end) {
+      var cntR = readLebU32At(bytes, sObj.payloadStart, sObj.end);
+      pushField(cntR.start, cntR.end, 'count=' + cntR.val);
+      if (cntR.end < sObj.end) pushField(cntR.end, sObj.end, 'entries (' + (sObj.end - cntR.end) + ' B)');
+    } else if (sObj.payloadStart < sObj.end) {
+      pushField(sObj.payloadStart, sObj.end, 'payload (' + (sObj.end - sObj.payloadStart) + ' B)');
+    }
+  } else if (item.kind === 'type') {
+    if (pos < end && (bytes[pos] === 0x50 || bytes[pos] === 0x4f)) {
+      var subTag = bytes[pos];
+      pushField(pos, pos + 1, subTag === 0x4f ? 'sub final' : 'sub');
+      pos++;
+      var scR = readLebU32At(bytes, pos, end);
+      pos = scR.end;
+      pushField(scR.start, scR.end, 'supers=' + scR.val);
+      for (var si = 0; si < scR.val && pos < end; si++) {
+        var spR = readLebU32At(bytes, pos, end);
+        pos = spR.end;
+        pushField(spR.start, spR.end, 'parent=type[' + spR.val + ']');
+      }
+    }
+    if (pos < end) {
+      var ct = bytes[pos];
+      if (ct === 0x60) {
+        pushField(pos, pos + 1, 'func');
+        pos++;
+        var pcR = readLebU32At(bytes, pos, end);
+        pos = pcR.end;
+        pushField(pcR.start, pcR.end, pcR.val + ' param' + (pcR.val === 1 ? '' : 's'));
+        for (var pi = 0; pi < pcR.val && pos < end; pi++) readValTypeField('p' + pi + ': ');
+        var rcR = readLebU32At(bytes, pos, end);
+        pos = rcR.end;
+        pushField(rcR.start, rcR.end, rcR.val + ' result' + (rcR.val === 1 ? '' : 's'));
+        for (var ri = 0; ri < rcR.val && pos < end; ri++) readValTypeField('r' + ri + ': ');
+      } else if (ct === 0x5f) {
+        pushField(pos, pos + 1, 'struct');
+        pos++;
+        var fcR = readLebU32At(bytes, pos, end);
+        pos = fcR.end;
+        pushField(fcR.start, fcR.end, fcR.val + ' field' + (fcR.val === 1 ? '' : 's'));
+        for (var fi = 0; fi < fcR.val && pos < end; fi++) readStorageField('f' + fi + ': ');
+      } else if (ct === 0x5e) {
+        pushField(pos, pos + 1, 'array');
+        pos++;
+        readStorageField('elem: ');
+      }
+    }
+  } else if (item.kind === 'import') {
+    readNameField('mod ');
+    readNameField('name ');
+    if (pos < end) {
+      var kNames = ['func', 'table', 'memory', 'global'];
+      var kByte = bytes[pos];
+      pushField(pos, pos + 1, 'kind=' + (kNames[kByte] || kByte));
+      pos++;
+      if (kByte === 0) {
+        var tiR = readLebU32At(bytes, pos, end);
+        pos = tiR.end;
+        pushField(tiR.start, tiR.end, 'type[' + tiR.val + ']');
+      } else if (kByte === 1) {
+        readValTypeField('elem ');
+        readLimitsFields();
+      } else if (kByte === 2) {
+        readLimitsFields();
+      } else if (kByte === 3) {
+        readValTypeField('type ');
+        if (pos < end) { pushField(pos, pos + 1, bytes[pos] ? 'mut' : 'const'); pos++; }
+      }
+    }
+  } else if (item.kind === 'export') {
+    readNameField('');
+    if (pos < end) {
+      var ekNames = ['func', 'table', 'memory', 'global'];
+      var ek = bytes[pos];
+      pushField(pos, pos + 1, 'kind=' + (ekNames[ek] || ek));
+      pos++;
+      var exiR = readLebU32At(bytes, pos, end);
+      pos = exiR.end;
+      pushField(exiR.start, exiR.end, 'idx=' + exiR.val);
+    }
+  } else if (item.kind === 'global') {
+    readValTypeField('type ');
+    if (pos < end) { pushField(pos, pos + 1, bytes[pos] ? 'mut' : 'const'); pos++; }
+    if (pos < end) pushField(pos, end, 'init expr (' + (end - pos) + ' B)');
+  } else if (item.kind === 'table') {
+    readValTypeField('elem ');
+    readLimitsFields();
+  } else if (item.kind === 'memory') {
+    readLimitsFields();
+  } else if (item.kind === 'funcdecl') {
+    var ftR = readLebU32At(bytes, pos, end);
+    pushField(ftR.start, ftR.end, 'type[' + ftR.val + ']');
+  } else if (item.kind === 'start') {
+    var sfR = readLebU32At(bytes, pos, end);
+    pushField(sfR.start, sfR.end, 'func[' + sfR.val + ']');
+  } else if (item.kind === 'code' && item.raw) {
+    var fn = item.raw;
+    var szR2 = readLebU32At(bytes, pos, end);
+    pushField(szR2.start, szR2.end, 'body_size=' + szR2.val);
+    var locStart = fn.offset;
+    var bodyOff = fn.body_offset !== undefined ? fn.body_offset : fn.offset;
+    if (bodyOff > locStart) pushField(locStart, bodyOff, 'locals (' + (bodyOff - locStart) + ' B)');
+    if (cursorOff !== undefined && cursorOff >= bodyOff && cursorOff < end) {
+      var curIns = findInsnAtOffset(fn, cursorOff);
+      if (curIns) {
+        pushField(curIns.offset, curIns.offset + (curIns.size || 1), curIns.text);
+      }
+    }
+    pushField(bodyOff, end, 'instructions (' + fn.instructions.length + ' insns, ' + (end - bodyOff) + ' B)');
+  } else if (item.kind === 'data' && item.raw) {
+    var d = item.raw;
+    var flR = readLebU32At(bytes, pos, end);
+    pos = flR.end;
+    pushField(flR.start, flR.end, 'flags=' + flR.val + ' (' + d.mode + ')');
+    if (d.data_offset > pos) {
+      pushField(pos, d.data_offset, 'header/offset expr (' + (d.data_offset - pos) + ' B)');
+    }
+    if (d.data_size > 0) {
+      pushField(d.data_offset, d.data_offset + d.data_size, 'payload (' + d.data_size + ' B)');
+    }
+  }
+  return fields;
+}
+
+function openByteViewTab(preferredPane) {
+  if (!lastWasm || !lastJson) return null;
+  var existing = findTab('bytes');
+  if (existing) {
+    activateTab(existing.paneId, existing.tab.id);
+    return existing.tab;
+  }
+  if (!lastByteMap) lastByteMap = buildByteMap(lastWasm, lastJson);
+  var paneId = preferredPane !== undefined ? preferredPane : paneForByteView();
+  return createTab(paneId, 'Bytes', 'bytes', { key: 'bytes', byteMap: lastByteMap });
+}
+
+function selectBytesFromModule(start, len, key) {
+  if (!lastWasm || !lastJson || isNaN(start) || !(len > 0)) return;
+  var tab = openByteViewTab();
+  if (!tab || !tab.data || !tab.data.selectRange) return;
+  tab.data.selectRange(start, start + len, key, true);
+}
+
+function hoverBytesExternal(start, len, key, extra) {
+  var existing = findTab('bytes');
+  if (!existing || !existing.tab.data || !existing.tab.data.setExternalHover) return;
+  if (isNaN(start) || !(len > 0)) return;
+  existing.tab.data.setExternalHover(start, start + len, key, extra || null);
+}
+
+function clearBytesExternalHover() {
+  var existing = findTab('bytes');
+  if (!existing || !existing.tab.data || !existing.tab.data.clearExternalHover) return;
+  existing.tab.data.clearExternalHover();
+}
+
+function highlightModuleRowForByteKey(key, mode, scrollAndExpand) {
+  var modLoc = findTab('module');
+  if (!modLoc) return;
+  var root = modLoc.tab.contentEl;
+  var cls = mode === 'select' ? 'byte-selected' : 'byte-hover';
+  var prev = root.querySelectorAll('.' + cls);
+  for (var i = 0; i < prev.length; i++) prev[i].classList.remove(cls);
+  if (!key) return;
+  var row = root.querySelector('.meta-row[data-byte-key="' + key + '"], .fn-row[data-byte-key="' + key + '"]');
+  if (!row) return;
+  if (scrollAndExpand) {
+    var det = row.closest('details.section-group');
+    if (det && !det.open) det.open = true;
+    row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  row.classList.add(cls);
+}
+
+function highlightInsnForByteOffset(fnIndex, insnOffset) {
+  var prev = document.querySelectorAll('.insn.byte-hover');
+  for (var i = 0; i < prev.length; i++) prev[i].classList.remove('byte-hover');
+  if (fnIndex === undefined || insnOffset === undefined) return;
+  var fnLoc = findTab('function', 'fn-' + fnIndex);
+  if (!fnLoc) return;
+  var el = fnLoc.tab.contentEl.querySelector('.insn[data-offset="' + insnOffset + '"]');
+  if (el) el.classList.add('byte-hover');
+}
+
+function renderByteViewTab(tab) {
+  var bm = tab.data.byteMap || lastByteMap;
+  if (!bm) {
+    tab.contentEl.innerHTML = '<div class="disasm-content"><div class="cfg-empty">No WASM binary loaded.</div></div>';
+    return;
+  }
+  var bytes = bm.bytes;
+  var totalBytes = bytes.length;
+  var totalRows = Math.ceil(totalBytes / 16);
+  var ROW_H = 22;
+
+  // Build HTML shell
+  var mmHtml = '';
+  for (var si = 0; si < bm.sections.length; si++) {
+    var s = bm.sections[si];
+    var pct = totalBytes > 0 ? ((s.end - s.headerStart) / totalBytes) * 100 : 0;
+    mmHtml += '<div class="byte-minimap-seg ' + s.colorClass + '" data-sec-idx="' + si + '" style="flex: ' + Math.max(pct, 0.3) + ' 0 auto"' +
+      ' title="' + esc(s.label) + ' (0x' + s.headerStart.toString(16) + '..0x' + (s.end - 1).toString(16) + ', ' + (s.end - s.headerStart) + ' B)"></div>';
+  }
+  mmHtml += '<div class="byte-minimap-marker"></div><div class="byte-minimap-pin"></div>';
+
+  var secOpts = '<option value="">Jump to section…</option>';
+  for (var sj = 0; sj < bm.sections.length; sj++) {
+    var sec = bm.sections[sj];
+    secOpts += '<option value="' + sj + '">' + esc(sec.name) + ' (0x' + sec.headerStart.toString(16) + ', ' + (sec.end - sec.headerStart) + ' B)</option>';
+  }
+
+  tab.contentEl.innerHTML = ''
+    + '<div class="byte-view">'
+    +   '<div class="byte-minimap">' + mmHtml + '</div>'
+    +   '<div class="byte-toolbar">'
+    +     '<select class="byte-sec-select">' + secOpts + '</select>'
+    +     '<input type="text" class="byte-jump-input" placeholder="0x offset" title="Enter hex (0x1a) or decimal offset and press Enter">'
+    +     '<button type="button" class="byte-clear-btn" style="display:none" title="Clear pinned selection (Esc)">Unpin</button>'
+    +     '<span class="byte-tb-meta">' + totalBytes.toLocaleString() + ' bytes (' + totalRows.toLocaleString() + ' rows)</span>'
+    +   '</div>'
+    +   '<div class="byte-inspector">'
+    +     '<div class="byte-insp-top"><span class="byte-insp-crumb">Hover or click any byte or Module entry to inspect its encoding.</span></div>'
+    +     '<div class="byte-fields"></div>'
+    +   '</div>'
+    +   '<div class="byte-col-hdr">'
+    +     '<span class="byte-col-off">Offset</span>'
+    +     '<span class="byte-col-hex">00 01 02 03 04 05 06 07  08 09 0a 0b 0c 0d 0e 0f</span>'
+    +     '<span class="byte-col-ascii">ASCII</span>'
+    +   '</div>'
+    +   '<div class="byte-viewport">'
+    +     '<div class="byte-spacer" style="height:' + (totalRows * ROW_H) + 'px">'
+    +       '<div class="byte-rows"></div>'
+    +     '</div>'
+    +   '</div>'
+    + '</div>';
+
+  var minimapEl = tab.contentEl.querySelector('.byte-minimap');
+  var mmHoverMarker = tab.contentEl.querySelector('.byte-minimap-marker');
+  var mmPinMarker = tab.contentEl.querySelector('.byte-minimap-pin');
+  var secSelect = tab.contentEl.querySelector('.byte-sec-select');
+  var jumpInput = tab.contentEl.querySelector('.byte-jump-input');
+  var clearBtn = tab.contentEl.querySelector('.byte-clear-btn');
+  var inspTop = tab.contentEl.querySelector('.byte-insp-top');
+  var inspFields = tab.contentEl.querySelector('.byte-fields');
+  var viewport = tab.contentEl.querySelector('.byte-viewport');
+  var rowsEl = tab.contentEl.querySelector('.byte-rows');
+
+  var state = {
+    pinned: null,      // { start, end, key, item, section, cursorOff }
+    hover: null,       // { start, end, key, item, section, cursorOff, external }
+    sub: null,         // { start, end, label }
+    renderedFirst: -1,
+    renderedLast: -1,
+  };
+
+  function updateMarker(el, range) {
+    if (!range || !totalBytes) { el.style.display = 'none'; return; }
+    var leftPct = (range.start / totalBytes) * 100;
+    var widthPct = ((range.end - range.start) / totalBytes) * 100;
+    el.style.display = 'block';
+    el.style.left = leftPct + '%';
+    el.style.width = Math.max(widthPct, 0.3) + '%';
+  }
+
+  function renderInspector() {
+    var active = state.hover || state.pinned;
+    clearBtn.style.display = state.pinned ? '' : 'none';
+    updateMarker(mmPinMarker, state.pinned);
+    updateMarker(mmHoverMarker, state.hover);
+
+    if (!active) {
+      inspTop.innerHTML = '<span class="byte-insp-crumb">Hover or click any byte or Module entry to inspect its encoding.</span>';
+      inspFields.innerHTML = '';
+      return;
+    }
+
+    var sec = active.section || findSectionAtOffset(bm, active.start);
+    var item = active.item;
+    var topHtml = '';
+    if (state.pinned && active === state.pinned) {
+      topHtml += '<span class="byte-insp-pin" data-unpin="1" title="Click to unpin (Esc)">PINNED &times;</span>';
+    }
+    if (sec) {
+      topHtml += '<span class="byte-insp-crumb">' + esc(sec.label) + '</span>';
+    }
+    if (item && (!sec || item.key !== sec.key)) {
+      if (sec) topHtml += '<span class="byte-insp-crumb">&rsaquo;</span>';
+      topHtml += '<span class="byte-insp-item">' + esc(item.label) + '</span>';
+    }
+    var len = active.end - active.start;
+    topHtml += '<span class="byte-insp-range">0x' + active.start.toString(16) +
+      (len > 1 ? '..0x' + (active.end - 1).toString(16) : '') + ' (' + len + ' B)</span>';
+
+    var actionsHtml = '';
+    var modKey = (item && item.modKey) || (sec && sec.key);
+    if (modKey) {
+      actionsHtml += '<button type="button" class="byte-insp-btn" data-show-mod="' + esc(modKey) + '">Show in Module</button>';
+    }
+    if (item && item.fnIndex !== undefined) {
+      actionsHtml += '<button type="button" class="byte-insp-btn" data-open-fn="' + item.fnIndex + '">Open Function</button>';
+    }
+    if (actionsHtml) topHtml += '<span class="byte-insp-actions">' + actionsHtml + '</span>';
+
+    if (active.cursorOff !== undefined && active.cursorOff >= 0 && active.cursorOff < totalBytes) {
+      var bv = bytes[active.cursorOff];
+      var hexB = (bv < 16 ? '0' : '') + bv.toString(16);
+      var binB = bv.toString(2).padStart(8, '0');
+      var ascB = (bv >= 32 && bv < 127) ? ' \'' + esc(String.fromCharCode(bv)) + '\'' : '';
+      topHtml += '<span class="byte-insp-cursor">@0x' + active.cursorOff.toString(16) +
+        ' = 0x' + hexB + ' (' + bv + ', 0b' + binB + ')' + ascB + '</span>';
+    }
+    inspTop.innerHTML = topHtml;
+
+    // Decoded sub-fields for the active item (or section header if no inner item)
+    var targetItem = item || (sec ? bm.byKey[sec.key] : null);
+    var fields = decodeItemFields(bytes, targetItem, active.cursorOff);
+    var fHtml = '';
+    var maxPills = 48;
+    for (var fi = 0; fi < Math.min(fields.length, maxPills); fi++) {
+      var f = fields[fi];
+      var isAct = state.sub && state.sub.start === f.start && state.sub.end === f.end;
+      if (!isAct && active.cursorOff !== undefined && active.cursorOff >= f.start && active.cursorOff < f.end && fields.length > 1) {
+        isAct = true;
+      }
+      fHtml += '<span class="byte-field-pill' + (isAct ? ' active' : '') + '" data-fs="' + f.start + '" data-fe="' + f.end + '">' +
+        '<span class="byte-field-hex">' + esc(f.hex) + '</span>' +
+        '<span class="byte-field-lbl">' + esc(f.label) + '</span>' +
+        '</span>';
+    }
+    if (fields.length > maxPills) {
+      fHtml += '<span class="byte-field-pill"><span class="byte-field-lbl">+' + (fields.length - maxPills) + ' more</span></span>';
+    }
+    inspFields.innerHTML = fHtml;
+  }
+
+  function cellHighlightClasses(off) {
+    var c = '';
+    if (state.pinned && off >= state.pinned.start && off < state.pinned.end) c += ' b-selected';
+    if (state.hover && off >= state.hover.start && off < state.hover.end) c += ' b-hover';
+    if (state.sub && off >= state.sub.start && off < state.sub.end) c += ' b-sub';
+    var cur = (state.hover && state.hover.cursorOff !== undefined) ? state.hover.cursorOff :
+              (state.pinned && state.pinned.cursorOff !== undefined) ? state.pinned.cursorOff : -1;
+    if (off === cur) c += ' b-cursor';
+    return c;
+  }
+
+  function renderVisibleRows(force) {
+    var viewH = viewport.clientHeight || 400;
+    var scrollTop = viewport.scrollTop;
+    var overscan = 16;
+    var first = Math.max(0, Math.floor(scrollTop / ROW_H) - overscan);
+    var last = Math.min(totalRows - 1, Math.ceil((scrollTop + viewH) / ROW_H) + overscan);
+    if (!force && first === state.renderedFirst && last === state.renderedLast) return;
+    state.renderedFirst = first;
+    state.renderedLast = last;
+
+    var html = '';
+    var secCache = null;
+    for (var r = first; r <= last; r++) {
+      var rowOff = r * 16;
+      var hexHtml = '';
+      var ascHtml = '';
+      for (var c = 0; c < 16; c++) {
+        var off = rowOff + c;
+        if (off >= totalBytes) {
+          hexHtml += '<span class="byte-cell empty' + (c === 7 ? ' gap' : '') + '">  </span>';
+          ascHtml += '<span class="byte-asc nonprint"> </span>';
+          continue;
+        }
+        if (!secCache || off < secCache.headerStart || off >= secCache.end) {
+          secCache = findSectionAtOffset(bm, off);
+        }
+        var b = bytes[off];
+        var hex = (b < 16 ? '0' : '') + b.toString(16);
+        var secCls = secCache ? secCache.colorClass : 'bsec-custom';
+        var isHdr = secCache && secCache.id >= 0 && off < secCache.payloadStart;
+        var hl = cellHighlightClasses(off);
+        hexHtml += '<span class="byte-cell ' + secCls + (isHdr ? ' is-sec-hdr' : '') + (c === 7 ? ' gap' : '') + hl + '" data-off="' + off + '">' + hex + '</span>';
+        var printable = b >= 32 && b < 127;
+        var ch = printable ? esc(String.fromCharCode(b)) : '.';
+        ascHtml += '<span class="byte-asc ' + secCls + (printable ? '' : ' nonprint') + hl + '" data-off="' + off + '">' + ch + '</span>';
+      }
+      html += '<div class="byte-row">' +
+        '<span class="byte-off">' + rowOff.toString(16).padStart(6, '0') + '</span>' +
+        '<span class="byte-hex-cells">' + hexHtml + '</span>' +
+        '<span class="byte-ascii-cells">' + ascHtml + '</span>' +
+        '</div>';
+    }
+    rowsEl.style.transform = 'translateY(' + (first * ROW_H) + 'px)';
+    rowsEl.innerHTML = html;
+  }
+
+  function updateHighlightsInDom() {
+    var cells = rowsEl.querySelectorAll('[data-off]');
+    for (var i = 0; i < cells.length; i++) {
+      var el = cells[i];
+      var off = parseInt(el.getAttribute('data-off'), 10);
+      var pinOn = !!(state.pinned && off >= state.pinned.start && off < state.pinned.end);
+      var hovOn = !!(state.hover && off >= state.hover.start && off < state.hover.end);
+      var subOn = !!(state.sub && off >= state.sub.start && off < state.sub.end);
+      var cur = (state.hover && state.hover.cursorOff !== undefined) ? state.hover.cursorOff :
+                (state.pinned && state.pinned.cursorOff !== undefined) ? state.pinned.cursorOff : -1;
+      el.classList.toggle('b-selected', pinOn);
+      el.classList.toggle('b-hover', hovOn);
+      el.classList.toggle('b-sub', subOn);
+      el.classList.toggle('b-cursor', off === cur);
+    }
+  }
+
+  function scrollToOffset(off, smooth) {
+    if (off < 0 || off >= totalBytes) return;
+    var row = Math.floor(off / 16);
+    var viewH = viewport.clientHeight || 400;
+    var targetTop = Math.max(0, row * ROW_H - Math.floor(viewH / 2) + ROW_H);
+    viewport.scrollTo({ top: targetTop, behavior: smooth ? 'smooth' : 'auto' });
+    renderVisibleRows(true);
+  }
+
+  function resolveRangeMeta(start, end, key) {
+    var item = (key && bm.byKey[key]) ? bm.byKey[key] : findItemAtOffset(bm, start);
+    var sec = (item && item.section) ? item.section : findSectionAtOffset(bm, start);
+    return {
+      start: start,
+      end: Math.min(end, totalBytes),
+      key: key || (item && item.key) || (sec && sec.key) || null,
+      item: item,
+      section: sec,
+    };
+  }
+
+  function resolveOffsetMeta(off) {
+    var item = findItemAtOffset(bm, off);
+    var sec = (item && item.section) ? item.section : findSectionAtOffset(bm, off);
+    var sub = null;
+    if (item && item.kind === 'code' && item.raw) {
+      var ins = findInsnAtOffset(item.raw, off);
+      if (ins) sub = { start: ins.offset, end: ins.offset + (ins.size || 1), label: ins.text, insnOffset: ins.offset };
+    }
+    var rangeStart = item ? item.start : (sec ? sec.headerStart : off);
+    var rangeEnd = item ? item.end : (sec ? sec.end : off + 1);
+    return {
+      start: rangeStart,
+      end: rangeEnd,
+      key: (item && item.key) || (sec && sec.key) || null,
+      item: item || (sec ? bm.byKey[sec.key] : null),
+      section: sec,
+      cursorOff: off,
+      sub: sub,
+    };
+  }
+
+  function clearPin() {
+    state.pinned = null;
+    state.sub = null;
+    highlightModuleRowForByteKey(null, 'select', false);
+    updateHighlightsInDom();
+    renderInspector();
+  }
+
+  // Scroll listener
+  viewport.addEventListener('scroll', function() {
+    renderVisibleRows(false);
+  });
+
+  // Hex / ASCII hover & click
+  var lastCellOff = -1;
+  rowsEl.addEventListener('mousemove', function(e) {
+    var cell = e.target.closest('[data-off]');
+    if (!cell) return;
+    var off = parseInt(cell.getAttribute('data-off'), 10);
+    if (off === lastCellOff) return;
+    lastCellOff = off;
+    var meta = resolveOffsetMeta(off);
+    state.hover = meta;
+    state.sub = meta.sub;
+    updateHighlightsInDom();
+    renderInspector();
+    var modKey = (meta.item && meta.item.modKey) || (meta.section && meta.section.key);
+    highlightModuleRowForByteKey(modKey, 'hover', false);
+    if (meta.item && meta.item.fnIndex !== undefined && meta.sub && meta.sub.insnOffset !== undefined) {
+      highlightInsnForByteOffset(meta.item.fnIndex, meta.sub.insnOffset);
+    } else {
+      highlightInsnForByteOffset(undefined, undefined);
+    }
+  });
+
+  rowsEl.addEventListener('mouseleave', function() {
+    lastCellOff = -1;
+    if (state.hover && !state.hover.external) {
+      state.hover = null;
+      state.sub = null;
+      updateHighlightsInDom();
+      renderInspector();
+      highlightModuleRowForByteKey(null, 'hover', false);
+      highlightInsnForByteOffset(undefined, undefined);
+    }
+  });
+
+  rowsEl.addEventListener('click', function(e) {
+    var cell = e.target.closest('[data-off]');
+    if (!cell) return;
+    var off = parseInt(cell.getAttribute('data-off'), 10);
+    var meta = resolveOffsetMeta(off);
+    state.pinned = meta;
+    state.sub = meta.sub;
+    updateHighlightsInDom();
+    renderInspector();
+    var modKey = (meta.item && meta.item.modKey) || (meta.section && meta.section.key);
+    highlightModuleRowForByteKey(modKey, 'select', true);
+  });
+
+  // Minimap hover & click
+  minimapEl.addEventListener('mouseover', function(e) {
+    var seg = e.target.closest('.byte-minimap-seg');
+    if (!seg) return;
+    var s = bm.sections[parseInt(seg.getAttribute('data-sec-idx'), 10)];
+    if (!s) return;
+    state.hover = resolveRangeMeta(s.headerStart, s.end, s.key);
+    updateHighlightsInDom();
+    renderInspector();
+    highlightModuleRowForByteKey(s.key, 'hover', false);
+  });
+  minimapEl.addEventListener('mouseleave', function() {
+    if (state.hover && !state.hover.external) {
+      state.hover = null;
+      updateHighlightsInDom();
+      renderInspector();
+      highlightModuleRowForByteKey(null, 'hover', false);
+    }
+  });
+  minimapEl.addEventListener('click', function(e) {
+    var seg = e.target.closest('.byte-minimap-seg');
+    if (!seg) return;
+    var s = bm.sections[parseInt(seg.getAttribute('data-sec-idx'), 10)];
+    if (!s) return;
+    state.pinned = resolveRangeMeta(s.headerStart, s.end, s.key);
+    state.sub = null;
+    scrollToOffset(s.headerStart, true);
+    updateHighlightsInDom();
+    renderInspector();
+    highlightModuleRowForByteKey(s.key, 'select', true);
+  });
+
+  // Section dropdown
+  secSelect.addEventListener('change', function() {
+    if (this.value === '') return;
+    var s = bm.sections[parseInt(this.value, 10)];
+    if (!s) return;
+    state.pinned = resolveRangeMeta(s.headerStart, s.end, s.key);
+    state.sub = null;
+    scrollToOffset(s.headerStart, true);
+    updateHighlightsInDom();
+    renderInspector();
+    highlightModuleRowForByteKey(s.key, 'select', true);
+  });
+
+  // Offset jump input
+  jumpInput.addEventListener('keydown', function(e) {
+    if (e.key !== 'Enter') return;
+    var raw = this.value.trim();
+    if (!raw) return;
+    var off = /^0x/i.test(raw) ? parseInt(raw, 16) : parseInt(raw, 10);
+    if (isNaN(off) || off < 0 || off >= totalBytes) return;
+    var meta = resolveOffsetMeta(off);
+    state.pinned = meta;
+    state.sub = meta.sub;
+    scrollToOffset(off, true);
+    updateHighlightsInDom();
+    renderInspector();
+    var modKey = (meta.item && meta.item.modKey) || (meta.section && meta.section.key);
+    highlightModuleRowForByteKey(modKey, 'select', true);
+  });
+
+  clearBtn.addEventListener('click', clearPin);
+
+  // Inspector actions + field pill hover/click
+  inspTop.addEventListener('click', function(e) {
+    if (e.target.closest('[data-unpin]')) { clearPin(); return; }
+    var fnBtn = e.target.closest('[data-open-fn]');
+    if (fnBtn) { openFunctionTab(parseInt(fnBtn.getAttribute('data-open-fn'), 10)); return; }
+    var modBtn = e.target.closest('[data-show-mod]');
+    if (modBtn) {
+      var mk = modBtn.getAttribute('data-show-mod');
+      var modLoc = findTab('module');
+      if (modLoc) {
+        activateTab(modLoc.paneId, modLoc.tab.id);
+        highlightModuleRowForByteKey(mk, 'select', true);
+      }
+    }
+  });
+
+  inspFields.addEventListener('mouseover', function(e) {
+    var pill = e.target.closest('.byte-field-pill[data-fs]');
+    if (!pill) return;
+    state.sub = {
+      start: parseInt(pill.getAttribute('data-fs'), 10),
+      end: parseInt(pill.getAttribute('data-fe'), 10),
+    };
+    updateHighlightsInDom();
+  });
+  inspFields.addEventListener('mouseleave', function() {
+    state.sub = (state.pinned && state.pinned.sub) ? state.pinned.sub : null;
+    updateHighlightsInDom();
+  });
+  inspFields.addEventListener('click', function(e) {
+    var pill = e.target.closest('.byte-field-pill[data-fs]');
+    if (!pill) return;
+    var fs = parseInt(pill.getAttribute('data-fs'), 10);
+    var fe = parseInt(pill.getAttribute('data-fe'), 10);
+    state.sub = { start: fs, end: fe };
+    scrollToOffset(fs, true);
+    updateHighlightsInDom();
+  });
+
+  // Expose tab controller hooks for Module/Function sync and tab activation
+  tab.data.selectRange = function(start, end, key, shouldScroll) {
+    var meta = resolveRangeMeta(start, end, key);
+    state.pinned = meta;
+    state.sub = null;
+    if (shouldScroll) scrollToOffset(start, true);
+    updateHighlightsInDom();
+    renderInspector();
+    highlightModuleRowForByteKey((meta.item && meta.item.modKey) || key, 'select', false);
+  };
+  tab.data.setExternalHover = function(start, end, key, extra) {
+    var meta = resolveRangeMeta(start, end, key);
+    meta.external = true;
+    state.hover = meta;
+    state.sub = (extra && extra.subStart !== undefined) ? { start: extra.subStart, end: extra.subEnd, label: extra.subLabel } : null;
+    updateHighlightsInDom();
+    renderInspector();
+  };
+  tab.data.clearExternalHover = function() {
+    if (state.hover && state.hover.external) {
+      state.hover = null;
+      state.sub = (state.pinned && state.pinned.sub) ? state.pinned.sub : null;
+      updateHighlightsInDom();
+      renderInspector();
+    }
+  };
+  tab.data.clearPin = clearPin;
+  tab.data.refreshViewport = function() {
+    renderVisibleRows(true);
+  };
+
+  renderVisibleRows(true);
+  renderInspector();
+}
+
+window.addEventListener('resize', function() {
+  var existing = findTab('bytes');
+  if (existing && existing.tab.data && existing.tab.data.refreshViewport) {
+    existing.tab.data.refreshViewport();
+  }
+});
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    var existing = findTab('bytes');
+    if (existing && existing.tab.data && existing.tab.data.clearPin) {
+      existing.tab.data.clearPin();
+    }
+  }
+});
 
 // ── CFG view ──
 //
@@ -2748,11 +4253,13 @@ exampleSelect.addEventListener('change', function() {
 });
 
 function closeResultTabs() {
+  var bytesLoc = findTab('bytes');
+  bytesTabPrevPane = bytesLoc ? bytesLoc.paneId : null;
   for (var pi = 0; pi < panes.length; pi++) {
     var toRemove = [];
     for (var i = 0; i < panes[pi].tabs.length; i++) {
       var t = panes[pi].tabs[i];
-      if (t.type === 'module' || t.type === 'function' || t.type === 'error' || t.type === 'debug' || t.type === 'source' || t.type === 'stdout' || t.type === 'printed' || t.type === 'cfg') toRemove.push(t.id);
+      if (t.type === 'module' || t.type === 'function' || t.type === 'error' || t.type === 'debug' || t.type === 'source' || t.type === 'stdout' || t.type === 'printed' || t.type === 'cfg' || t.type === 'bytes') toRemove.push(t.id);
     }
     for (var j = 0; j < toRemove.length; j++) removeTab(pi, toRemove[j]);
   }
@@ -2781,8 +4288,13 @@ function doDisasmWasm(wasm, timingPrefix) {
 
   var json = JSON.parse(jsonStr);
   lastJson = json;
+  lastByteMap = buildByteMap(wasm, json);
 
   createTab(paneForNewTab(), 'Module', 'module', { json: json });
+  if (bytesTabPrevPane !== null) {
+    openByteViewTab(targetPane(bytesTabPrevPane));
+    bytesTabPrevPane = null;
+  }
 
   // Replace Source editor tab with main.c source tab in the same position
   if (lastEmbeddedSources && lastEmbeddedSources['main.c']) {
